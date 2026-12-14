@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Moving Cities · The Copper Ford</title>
+<!-- The public page is for people who are sent its link: search engines are asked to leave it out. -->
+<meta name="robots" content="noindex">
+<meta name="description" content="Choose a city, then choose where it should go.">
+<!-- What a chat or message app shows when the link is pasted. These need the page's full address. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Moving Cities · The Copper Ford">
+<meta property="og:description" content="Choose a city, then choose where it should go.">
+<meta property="og:image" content="https://reza477.github.io/moving-cities-play/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #19282a; overflow: hidden; }
+  body { display: grid; place-items: center; font: 15px/1.4 Georgia, "Times New Roman", serif; color: #f4e6c0; }
+  /* The map keeps its 16:9 shape and fills as much of the window as it can. */
+  #stage { position: relative; width: min(100vw, 177.78dvh); height: min(100dvh, 56.25vw); }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; background: #19282a; }
+  #wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; transition: opacity .6s; }
+  #wait b { display: block; font-size: clamp(22px, 3.2vw, 40px); font-weight: normal; font-style: italic; letter-spacing: .01em; }
+  #wait small { display: block; margin-top: .5em; letter-spacing: .16em; font-size: 11px; color: #d4bb89; font-family: system-ui, sans-serif; }
+  #bar { width: min(260px, 50vw); height: 3px; margin: 1.4em auto 0; background: #3b5052; }
+  #bar i { display: block; height: 100%; width: 0; background: #d4bb89; transition: width .2s; }
+  #fail { display: none; max-width: 34em; padding: 1em; }
+  #hint { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font-style: italic; font-size: clamp(14px, 1.7vw, 21px);
+          color: #3a281c; text-shadow: 0 0 5px #faf0d6, 0 0 5px #faf0d6, 0 0 9px #faf0d6; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+  /* A phone held upright shows the whole map, but small: say so in the dark band under it. */
+  #turn { display: none; position: fixed; left: 0; right: 0; bottom: max(8vh, env(safe-area-inset-bottom)); padding: 0 1.5em;
+          text-align: center; font-style: italic; color: #d4bb89; pointer-events: none; }
+  @media (orientation: portrait) and (max-width: 700px) { #turn { display: block; } }
+  #stats { position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; background: #19282acc; color: #f4e6c0; font: 12px/1.3 ui-monospace, Menlo, monospace; display: none; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="wait">
+    <div>
+      <b>The Copper Ford</b>
+      <small>MOVING CITIES</small>
+      <div id="bar"><i></i></div>
+      <p id="fail"></p>
+    </div>
+  </div>
+  <div id="hint">Choose a city, then choose where it should go.</div>
+  <div id="stats"></div>
+</div>
+<div id="turn">Turn your phone sideways for a bigger map.</div>
+<script src="Build/56d40c8ea78384ed55967045467a5594.loader.js"></script>
+<script>
+  // Address options:  ?dpr=1 draws at one pixel per CSS pixel (lighter on a phone or a 4K screen); the default
+  // follows the screen up to 2.  ?stats shows frame times in the corner.  ?bench tours the valley and reports.
+  // ?cities=round,beast,sky chooses which cities appear.
+  var query = new URLSearchParams(location.search);
+  var canvas = document.querySelector('#unity-canvas');
+  var wait = document.querySelector('#wait');
+  var asked = parseFloat(query.get('dpr'));
+  var ratio = asked > 0 ? asked : Math.min(window.devicePixelRatio || 1, 2);
+  var started = performance.now();
+  window.inkValleyLoad = { ratio: ratio };
+  createUnityInstance(canvas, {
+    arguments: [],
+    dataUrl: "Build/1a70bce9671b6bbe829f152c5a3ed0f0.data.unityweb",
+    frameworkUrl: "Build/f834ded4e0d5e90badee0e53edcdfccf.framework.js.unityweb",
+    codeUrl: "Build/adf8e3b103c190f08099c04629ff4e6b.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "Ink Valley",
+    productName: "Moving Cities",
+    productVersion: "0.1.0",
+    devicePixelRatio: ratio
+  }, function (progress) {
+    document.querySelector('#bar i').style.width = Math.round(progress * 100) + '%';
+  }).then(function (unity) {
+    window.unityInstance = unity;
+    window.inkValleyLoad.seconds = (performance.now() - started) / 1000;
+    window.inkValleyLoad.sinceOpening = performance.now() / 1000;
+    wait.style.opacity = 0;
+    setTimeout(function () { wait.style.display = 'none'; }, 700);
+    canvas.focus();
+    if (!query.has('bench')) {
+      var hint = document.querySelector('#hint');
+      setTimeout(function () { hint.style.opacity = 1; }, 1500);
+      var away = function () { hint.style.opacity = 0; };
+      canvas.addEventListener('pointerdown', away, { once: true });
+      setTimeout(away, 14000);
+    }
+    if (query.has('stats')) {
+      var box = document.querySelector('#stats');
+      box.style.display = 'block';
+      setInterval(function () { unity.SendMessage('Valley', 'Command', 'report'); }, 2000);
+      window.addEventListener('inkvalley', function (e) {
+        var d = e.detail;
+        box.textContent = d.fps + ' fps   median ' + d.medianMs + ' ms   95% ' + d.p95Ms + ' ms   worst ' + d.worstMs + ' ms\n' +
+          d.screen[0] + ' x ' + d.screen[1] + '   ' + d.frames + ' frames';
+        unity.SendMessage('Valley', 'Command', 'reset');
+      });
+    }
+  }).catch(function (message) {
+    document.querySelector('#bar').style.display = 'none';
+    var fail = document.querySelector('#fail');
+    fail.style.display = 'block';
+    fail.textContent = 'The valley could not start: ' + message;
+  });
+</script>
+</body>
+</html>
