@@ -138,7 +138,7 @@
 <script src="stores.js"></script>
 <script src="atlas.js"></script>
 <script src="harbour.js"></script>
-<script src="Build/4e1bbd641bcf0d8ef3020c68f9ae2c45.loader.js"></script>
+<script src="Build/4ae4e62fe5f5d7790d4696ffb422261e.loader.js"></script>
 <script>
   // Address options:  ?dpr=1 draws at one pixel per CSS pixel (lighter on a phone or a 4K screen); the default
   // follows the screen up to 2.  ?stats shows frame times in the corner.  ?bench tours the valley and reports.
@@ -282,9 +282,6 @@
     river: 0.40,       // the river's rush
     ford: 0.30,        // the brighter water at the Copper Ford
     fire: 0.42,        // the forest fire: roar and crackle
-    wind: 0.45,        // wind in the open
-    whistle: 0.12,     // the thin note a strong gust brings
-    leaves: 0.50,      // leaves in the wind, where there are trees
     birds: 0.14,       // calls as a flock crosses
     step: 0.26,        // the Kaiju city's footfall
     splash: 0.30,      // feet and treads in the ford
@@ -299,11 +296,12 @@
     duck: 0.38         // how much of the outdoors is left while a town's window is open
   };
   // The row of numbers the game hands over each frame (the same list is in Sound/Soundscape.cs).
-  var ROW = { river: 0, riverSide: 1, ford: 2, fordSide: 3, fire: 4, fireSide: 5, gust: 6, trees: 7, flock: 8, flockSide: 9,
+  // Ignore the old wind and foliage slots (6, 7), including when a cached game still sends them.
+  var ROW = { river: 0, riverSide: 1, ford: 2, fordSide: 3, fire: 4, fireSide: 5, flock: 8, flockSide: 9,
               crawl: 10, crawlSide: 11, crawlSpeed: 12, sky: 13, skySide: 14, skyGo: 15, town: 16, rate: 17, count: 18 };
   var HIT = { footfall: 0, splash: 1, clank: 2, choice: 3 };
 
-  // The sounds that go on and on (water, fire, leaves, a rumble, a town square) are made once, as a few
+  // The sounds that go on and on (water, fire, a rumble, a town square) are made once, as a few
   // seconds each that run into their own beginnings without a seam. This takes a moment of arithmetic, so the
   // page does it off to one side (a worker) and nothing on the screen waits for it. It uses nothing outside
   // itself, and the same numbers come out every time.
@@ -339,16 +337,6 @@
       for (k = 0; k < waves.length; k++) {
         var ph = rnd() * 6.2832, w = 6.2832 * waves[k] / n, d = depth / waves.length;
         for (i = 0; i < n; i++) g[i] += d * Math.sin(w * i + ph);
-      }
-      return g;
-    }
-    // A restless 0..1 curve through random points, so many a second, closing on itself.
-    function restless(n, rate, perSecond) {
-      var count = Math.max(2, Math.round(perSecond * n / rate)), knots = new Float32Array(count), g = new Float32Array(n), i;
-      for (i = 0; i < count; i++) knots[i] = rnd();
-      for (i = 0; i < n; i++) {
-        var f = i / n * count, k = Math.floor(f), u = (1 - Math.cos((f - k) * Math.PI)) / 2;
-        g[i] = knots[k % count] * (1 - u) + knots[(k + 1) % count] * u;
       }
       return g;
     }
@@ -415,13 +403,8 @@
       made.fire = { rate: rate, data: level(out, 0.1, 0.9) };
     })();
 
-    // LEAVES: a high, dry rustle that flutters, as leaves do, and never holds still.
-    rate = 32000; n = rate * 6;
-    (function () {
-      var body = filter(filter(white(n), rate, 'high', 2400, 0.7), rate, 'band', 5200, 0.45), flutter = restless(n, rate, 9), drift = restless(n, rate, 0.8);
-      for (i = 0; i < n; i++) body[i] *= Math.pow(flutter[i], 2.2) * (0.55 + 0.45 * drift[i]);
-      made.leaves = { rate: rate, data: level(body, 0.1, 0.9) };
-    })();
+    // Resume at the original crawler seed so removing the rustle keeps later loops sample-identical.
+    seed = 0xf91ef87a | 0;
 
     // A CRAWLER'S RUMBLE: weight low down, the beat of an engine, and the clatter of tread plates higher
     // up, where a phone's small loudspeaker can still carry it.
@@ -573,7 +556,7 @@
       setting.setTargetAtTime(value, ctx.currentTime, time);
     }
 
-    var river = place(outdoors), ford = place(outdoors), fire = place(outdoors), leaves = place(outdoors), rumble = place(outdoors);
+    var river = place(outdoors), ford = place(outdoors), fire = place(outdoors), rumble = place(outdoors);
     var fountain = place(indoors), steps = place(indoors), voices = place(indoors);
     var stones = sieve('highpass', 1300, 0.7), engine = null;
     stones.connect(ford.node);
@@ -589,40 +572,21 @@
       }
       if (name === 'river') { play(river.node, 1, 0); play(stones, 1.31, 0.37); }
       else if (name === 'fire') play(fire.node, 1, 0.2);
-      else if (name === 'leaves') play(leaves.node, 1, 0.5);
       else if (name === 'rumble') engine = play(rumble.node, 1, 0);
       else if (name === 'fountain') { play(fountain.node, 1, 0); fountain.gain.value = mix.fountain; }
       else if (name === 'steps') { play(steps.node, 1, 0); steps.gain.value = mix.steps; }
       else if (name === 'voices') { play(voices.node, 1, 0.3); voices.gain.value = mix.voices; }
     }
 
-    // THE WIND is made as it goes, out of noise through two wide sieves, one a little to each side, whose
-    // pitch and strength follow the gusts; a strong gust brings a thin whistling note as well. A second sieve
-    // after each takes the top off, so that it is a rush of air and not a hiss.
-    var windL = place(outdoors, -0.55), windR = place(outdoors, 0.55), whistle = place(outdoors, 0.15);
-    var bandL = sieve('bandpass', 300, 0.9), bandR = sieve('bandpass', 360, 0.9), bandW = sieve('bandpass', 900, 3.2);
-    var hushL = sieve('lowpass', 720, 0.7), hushR = sieve('lowpass', 860, 0.7);
-    var airL = air(), airR = air();
-    airL.connect(bandL); bandL.connect(hushL); hushL.connect(windL.node);
-    airR.connect(bandR); bandR.connect(hushR); hushR.connect(windR.node);
-    airR.connect(bandW); bandW.connect(whistle.node);
-    airL.start(0, 0.11); airR.start(0, 1.63);
-
     var nextBurn = -1, nextCreak = -1, nextCall = 0, timeRate = 1;
 
     // Once a frame: the row of numbers from the game.
     function frame(h, at, n) {
       if (n < ROW.count) return;
-      var t = ctx.currentTime, g = h[at + ROW.gust], gust = g < 0 ? 0 : g > 1 ? 1 : g;
+      var t = ctx.currentTime;
       aim('river', river.gain, mix.river * h[at + ROW.river], 0.25); aim('riverSide', river.side, h[at + ROW.riverSide], 0.25);
       aim('ford', ford.gain, mix.ford * h[at + ROW.ford], 0.25); aim('fordSide', ford.side, h[at + ROW.fordSide], 0.25);
       aim('fire', fire.gain, mix.fire * h[at + ROW.fire], 0.25); aim('fireSide', fire.side, h[at + ROW.fireSide], 0.25);
-      var blow = 0.2 + 0.8 * Math.pow(gust, 1.5);
-      aim('windL', windL.gain, mix.wind * blow, 0.5); aim('windR', windR.gain, mix.wind * blow * 0.91, 0.5);   // the right is pitched higher and lets more through
-      aim('bandL', bandL.frequency, 230 + 520 * gust, 0.5); aim('bandR', bandR.frequency, 290 + 640 * gust, 0.5);
-      aim('hushL', hushL.frequency, 2.4 * (230 + 520 * gust), 0.5); aim('hushR', hushR.frequency, 2.4 * (290 + 640 * gust), 0.5);
-      aim('whistle', whistle.gain, mix.whistle * Math.max(0, gust - 0.5) * 2, 0.6); aim('bandW', bandW.frequency, 650 + 900 * gust, 0.8);
-      aim('leaves', leaves.gain, mix.leaves * h[at + ROW.trees] * (0.2 + 0.8 * Math.pow(gust, 1.3)), 0.4);
       var speed = h[at + ROW.crawlSpeed];
       aim('rumble', rumble.gain, mix.rumble * h[at + ROW.crawl] * Math.pow(speed, 0.7), 0.2); aim('rumbleSide', rumble.side, h[at + ROW.crawlSide], 0.25);
       if (engine) aim('engine', engine.playbackRate, 0.8 + 0.34 * speed, 0.3);
@@ -880,9 +844,9 @@
   // -------------------------------------------------------------------------------------------- the game
   createUnityInstance(canvas, {
     arguments: [],
-    dataUrl: "Build/f3e05ccbd45fccea10c500b76f071151.data.unityweb",
-    frameworkUrl: "Build/ea2bb22f3269dc377812abf86068dffc.framework.js.unityweb",
-    codeUrl: "Build/e55ba0aa7f0f067a0733774042937dde.wasm.unityweb",
+    dataUrl: "Build/0fe02b4331697308509bbd3257b89597.data.unityweb",
+    frameworkUrl: "Build/1223e288ecc43a8a632855cae76477e4.framework.js.unityweb",
+    codeUrl: "Build/8aca5fdf7b92a53b26ecd870d0c081ee.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Ink Valley",
     productName: "Moving Cities",
