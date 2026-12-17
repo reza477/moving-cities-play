@@ -22,6 +22,10 @@
   body { display: grid; place-items: center; font: 15px/1.4 Georgia, "Times New Roman", serif; color: #f4e6c0; }
   /* The map keeps its 16:9 shape and fills as much of the window as it can. */
   #stage { position: relative; width: min(100vw, 177.78dvh); height: min(100dvh, 56.25vw); }
+  /* A trial, to be judged by eye (16 December 2026): with ?wide on the address, a window
+     wider than 16:9 is filled from side to side and shows more of the land, instead of the map standing
+     between two dark bands. Cities keep their size. A window narrower than 16:9 is as before. */
+  #stage.wide { width: 100vw; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; background: #19282a; }
   #wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; transition: opacity .6s; }
   #wait b { display: block; font-size: clamp(22px, 3.2vw, 40px); font-weight: normal; font-style: italic; letter-spacing: .01em; }
@@ -29,14 +33,36 @@
   #bar { width: min(260px, 50vw); height: 3px; margin: 1.4em auto 0; background: #3b5052; }
   #bar i { display: block; height: 100%; width: 0; background: #d4bb89; transition: width .2s; }
   #fail { display: none; max-width: 34em; padding: 1em; }
-  #hint { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font-style: italic; font-size: clamp(14px, 1.7vw, 21px);
-          color: #3a281c; text-shadow: 0 0 5px #faf0d6, 0 0 5px #faf0d6, 0 0 9px #faf0d6; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+  /* The teaching line: one short line that stays until the player has done that one thing
+     (docs/pc/first-minutes.md). It keeps clear of the arrows at the sides. */
+  #hint { position: absolute; left: 9%; right: 9%; bottom: 4%; text-align: center; font-style: italic;
+          font-size: clamp(12px, min(1.75vw, 3.1dvh), 40px);    /* about a fifty-seventh of the map's width, whatever the window */
+          color: #3a281c; text-shadow: 0 0 3px #faf0d6, 0 0 5px #faf0d6, 0 0 5px #faf0d6, 0 0 10px #faf0d6, 0 0 16px #faf0d6; pointer-events: none; opacity: 0; transition: opacity .45s; }
+  /* Marks the page draws over the map: an arrow at each side where the land goes on, a speaker and a "?".
+     While a finger or the mouse is down on the map they let it through, so a drag never catches on one. */
+  .mark { position: absolute; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0;
+          pointer-events: none; transition: opacity .5s; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent;
+          -webkit-user-select: none; user-select: none; }
+  .mark.shown { opacity: .8; pointer-events: auto; }
+  .mark.shown:hover { opacity: 1; }
+  .busy .mark { pointer-events: none; }
+  .mark svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 2px #faf0d6); }
+  .arrow { top: 50%; width: clamp(38px, 3.6vw, 56px); height: clamp(58px, 6.4vw, 96px); margin-top: calc(clamp(58px, 6.4vw, 96px) / -2); }
+  .arrow.west { left: max(0.3%, env(safe-area-inset-left)); }
+  .arrow.east { right: max(0.3%, env(safe-area-inset-right)); }
+  .round { top: max(1.8%, env(safe-area-inset-top)); width: clamp(36px, 2.9vw, 46px); height: clamp(36px, 2.9vw, 46px); }
+  .round.help { right: max(1%, env(safe-area-inset-right)); }
+  .round.speaker { right: calc(max(1%, env(safe-area-inset-right)) + clamp(36px, 2.9vw, 46px) + 0.5vw); }
+  .speaker .mute, .speaker.off .waves { display: none; }
+  .speaker.off .mute { display: inline; }
   /* A phone held upright shows the whole map, but small: say so in the dark band under it. */
   #turn { display: none; position: fixed; left: 0; right: 0; bottom: max(8vh, env(safe-area-inset-bottom)); padding: 0 1.5em;
           text-align: center; font-style: italic; color: #d4bb89; pointer-events: none; }
   @media (orientation: portrait) and (max-width: 700px) { #turn { display: block; } }
   #stats { position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; background: #19282acc; color: #f4e6c0; font: 12px/1.3 ui-monospace, Menlo, monospace; display: none; white-space: pre; }
 </style>
+<link rel="stylesheet" href="harbour.css">
+<link rel="stylesheet" href="atlas.css">
 </head>
 <body>
 <div id="stage">
@@ -49,27 +75,814 @@
       <p id="fail"></p>
     </div>
   </div>
-  <div id="hint">Choose a city, then choose where it should go.<br>Drag the map to see the land to the west and east. Double-click a city to look into its town.</div>
+  <div id="hint" role="status"></div>
+  <button id="go-west" class="mark arrow west" type="button" tabindex="-1" aria-label="Slide the map to the west">
+    <svg viewBox="0 0 40 68" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M27 12 L11 34 L27 56" stroke="#faf0d6" stroke-width="9" stroke-opacity=".85"/>
+      <path d="M27 12 L11 34 L27 56" stroke="#3a281c" stroke-width="4.2"/>
+    </svg>
+  </button>
+  <button id="go-east" class="mark arrow east" type="button" tabindex="-1" aria-label="Slide the map to the east">
+    <svg viewBox="0 0 40 68" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13 12 L29 34 L13 56" stroke="#faf0d6" stroke-width="9" stroke-opacity=".85"/>
+      <path d="M13 12 L29 34 L13 56" stroke="#3a281c" stroke-width="4.2"/>
+    </svg>
+  </button>
+  <button id="mark-sound" class="mark round speaker" type="button" tabindex="-1" aria-label="Sound: on">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="16" fill="#f7ecd2" fill-opacity=".93" stroke="#3a281c" stroke-width="1.6"/>
+      <polygon points="11.5,17 15.5,17 20.5,12.5 20.5,27.5 15.5,23 11.5,23" fill="#3a281c"/>
+      <g class="waves" fill="none" stroke="#3a281c" stroke-width="1.7" stroke-linecap="round">
+        <path d="M23.6 16.4 Q26 20 23.6 23.6"/><path d="M26.4 13.6 Q30.6 20 26.4 26.4"/>
+      </g>
+      <path class="mute" d="M24 16.5 L30 23.5 M30 16.5 L24 23.5" fill="none" stroke="#3a281c" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <button id="mark-help" class="mark round help" type="button" tabindex="-1" aria-label="Show the hints again">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="16" fill="#f7ecd2" fill-opacity=".93" stroke="#3a281c" stroke-width="1.6"/>
+      <text x="20" y="27.2" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="21" fill="#3a281c">?</text>
+    </svg>
+  </button>
+  <button id="mark-city" class="mark round" type="button" aria-label="Change city" title="Change city" hidden>
+    <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#3a281c" stroke-width="1.6">
+      <circle cx="20" cy="20" r="16" fill="#f7ecd2" fill-opacity=".93"/>
+      <path fill="#493120" d="M11 28V15h3v3h3v-3h2v4h2v-4h2v3h3v-3h3v13h-6v-4a3 3 0 0 0-6 0v4Z" stroke="none"/>
+      <path d="M20 18v-8l6 2-6 2" fill="#90392a" stroke-linejoin="round"/>
+    </svg>
+  </button>
   <div id="stats"></div>
 </div>
 <div id="turn">Turn your phone sideways for a bigger map.</div>
-<script src="Build/e9fa43c4509adb2eff8bfc12f8696dcf.loader.js"></script>
+<main id="harbour" aria-labelledby="city-title">
+  <div class="folio">
+    <header>
+      <h1 id="city-title">Moving Cities</h1>
+      <p><span>Choose your city</span></p>
+    </header>
+    <div id="families"></div>
+    <footer>
+      <button type="button" id="depart">
+        <span>Enter the valley</span>
+        <svg viewBox="0 0 42 24" width="42" height="24" aria-hidden="true" fill="currentColor">
+          <path d="M0 12l8-2 22 1-6-7 17 8-17 8 6-7-22 1z"/>
+          <path d="M4 7l7 5-7 5 3-5z"/>
+        </svg>
+      </button>
+      <button type="button" id="resume" hidden>Resume journey</button>
+      <div id="charting" role="status" hidden></div>
+    </footer>
+  </div>
+</main>
+<script src="plots.js"></script>
+<script src="stores.js"></script>
+<script src="atlas.js"></script>
+<script src="harbour.js"></script>
+<script src="Build/4e1bbd641bcf0d8ef3020c68f9ae2c45.loader.js"></script>
 <script>
   // Address options:  ?dpr=1 draws at one pixel per CSS pixel (lighter on a phone or a 4K screen); the default
   // follows the screen up to 2.  ?stats shows frame times in the corner.  ?bench tours the valley and reports.
-  // ?cities=round,beast,sky chooses which cities appear.
+  // ?cities=round,beast,sky chooses which cities appear.  ?wide lets the map fill a window wider than 16:9 (a trial).
+  // ?mute starts without sound.  ?teach shows the teaching lines again on a computer that has been through them.
+  // ?mix=river:0.2,fire:0  changes entries of the loudness table below, to try a balance.  ?only=fire plays
+  // just the sounds named (the names are the entries of that table).
   var query = new URLSearchParams(location.search);
+  var stage = document.querySelector('#stage');
+  if (query.has('wide')) stage.classList.add('wide');
   var canvas = document.querySelector('#unity-canvas');
   var wait = document.querySelector('#wait');
   var asked = parseFloat(query.get('dpr'));
   var ratio = asked > 0 ? asked : Math.min(window.devicePixelRatio || 1, 2);
   var started = performance.now();
   window.inkValleyLoad = { ratio: ratio };
+
+  // What went wrong in the page, if anything, kept where a test (or a phone's remote console) can read it.
+  window.inkValleyErrors = [];
+  function mishap(text) { if (window.inkValleyErrors.length < 40) window.inkValleyErrors.push(text); }
+  window.addEventListener('error', function (e) { mishap(String(e.message || e)); });
+  window.addEventListener('unhandledrejection', function (e) { mishap('promise: ' + String(e.reason)); });
+
+  // What this computer or phone remembers between visits: whether the teaching lines were finished, and
+  // whether the player switched the sound off. A browser that keeps nothing simply starts afresh each time.
+  function stored(key) { try { return localStorage.getItem('inkvalley.' + key); } catch (e) { return null; } }
+  function store(key, value) { try { localStorage.setItem('inkvalley.' + key, value); } catch (e) { } }
+
+  // An order to the game (the list is above Command in ValleyStage.cs). Before the game is ready it goes nowhere.
+  function order(text) {
+    try { if (window.unityInstance) window.unityInstance.SendMessage('Valley', 'Command', text); } catch (e) { mishap('order ' + text + ': ' + e); }
+  }
+
+  // ------------------------------------------------------------------------------------ the teaching lines
+  // Agreed on 17 December 2026 (docs/pc/first-minutes.md). One short line that stays until the
+  // player has done that one thing, then gives way to the next. A line is passed over if the player has
+  // already done what it asks. The game says what the player does (UI/Guide.cs); the lines are here.
+  var hint = document.querySelector('#hint');
+  var west = document.querySelector('#go-west'), east = document.querySelector('#go-east');
+  var help = document.querySelector('#mark-help'), speaker = document.querySelector('#mark-sound');
+  var fingers = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  var LINES = {
+    choose: function () { return 'Choose a city.'; },
+    send: function () { return 'Now choose where it should go: open ground, or a gold dot.'; },
+    look: function () { return 'Drag the map in any direction, or tap the small chart.'; },
+    town: function () { return window.valleyAtlas.active ? 'Open your town with the magnifying glass or the Town button.' : 'Double-click a city to look into its town.'; },
+    last: function () { return 'Open a building to put your supplies to work.'; }
+  };
+  var lesson = { on: false, did: {}, chosen: '', town: false, shows: '', rings: -1, swap: 0, lastFrom: 0, lastTo: 0 };
+
+  // Which line should stand on the page at this moment ('' for none).
+  function lineNow() {
+    if (!lesson.on) return '';
+    var d = lesson.did, id;
+    if (!d.sent) id = lesson.chosen ? 'send' : 'choose';
+    else if (!d.looked) id = 'look';
+    else if (!d.town) id = 'town';
+    else {
+      // everything has been done: a pause, the closing line for a while, and then the lines are finished
+      var now = Date.now();
+      if (now < lesson.lastFrom) return '';
+      if (now < lesson.lastTo) return 'last';
+      lesson.on = false;
+      store('taught', '1');
+      return '';
+    }
+    return lesson.town ? '' : id;                // nothing is asked of a player who is looking into a town
+  }
+
+  function teach() {
+    var id = lineNow();
+    var rings = id === 'choose' ? 1 : 0;          // while "Choose a city" stands, the game rings every city
+    if (rings !== lesson.rings && window.unityInstance) { lesson.rings = rings; order('rings:' + rings); }
+    var text = id ? LINES[id]() : '';
+    if (text === lesson.shows) return;
+    lesson.shows = text;
+    clearTimeout(lesson.swap);
+    hint.style.opacity = 0;
+    if (text) lesson.swap = setTimeout(function () { hint.textContent = text; hint.style.opacity = 1; }, hint.textContent ? 480 : 30);
+  }
+
+  window.addEventListener('inkvalley-tell', function (e) {
+    var a = String(e.detail).split(':'), d = lesson.did;
+    if (a[0] === 'ends') { west.classList.toggle('shown', a[1] === '1'); east.classList.toggle('shown', a[2] === '1'); return; }
+    if (a[0] === 'over') { canvas.style.cursor = a[1] === '1' ? 'pointer' : ''; return; }
+    if (a[0] === 'chosen') lesson.chosen = a[1] || '';
+    else if (a[0] === 'sent') d.sent = true;
+    else if (a[0] === 'looked') d.looked = true;
+    else if (a[0] === 'town') { lesson.town = a[1] === '1'; if (lesson.town) d.town = true; }
+    if (lesson.on && d.sent && d.looked && d.town && !lesson.lastFrom) {
+      lesson.lastFrom = Date.now() + 2500;
+      lesson.lastTo = lesson.lastFrom + 9000;
+      setTimeout(teach, 2550);
+      setTimeout(teach, 11600);
+    }
+    teach();
+  });
+  // A finger where a mouse was expected (a laptop with a touch screen): say "Double-tap" from then on.
+  window.addEventListener('touchstart', function () { if (!fingers) { fingers = true; teach(); } }, { passive: true });
+
+  // The "?" starts the lines again from the beginning.
+  help.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  help.addEventListener('click', function () {
+    lesson.on = true; lesson.did = {}; lesson.lastFrom = lesson.lastTo = 0; lesson.shows = null;
+    teach();
+  });
+
+  // An arrow at each side of the view, wherever the land goes on that way. A click slides the map about a
+  // third of a screen; holding it keeps the map sliding. (The game lets go by itself a third of a second
+  // after the last word, so nothing can stick.)
+  function hold(mark, way) {
+    var again = 0;
+    function let_go() { clearInterval(again); again = 0; }
+    mark.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      order('push:' + way);
+      clearInterval(again);
+      again = setInterval(function () { order('push:' + way); }, 120);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) { mark.addEventListener(name, let_go); });
+    window.addEventListener('blur', let_go);
+  }
+  hold(west, -1);
+  hold(east, 1);
+  canvas.addEventListener('pointerdown', function () { stage.classList.add('busy'); });
+  ['pointerup', 'pointercancel', 'blur'].forEach(function (name) { window.addEventListener(name, function () { stage.classList.remove('busy'); }); });
+
+  // ---------------------------------------------------------------------------------------------- sound
+  // Agreed on 17 December 2026 (docs/pc/sound.md). The game is the director: every frame it
+  // says how near each sounding thing is to the middle of the view and on which side (Sound/Soundscape.cs).
+  // The instruments are here. Every sound is made by this page out of noise and simple tones: nothing is
+  // downloaded and no recording is used. It is silent until the player's first click or tap (browsers allow
+  // nothing else), the speaker mark switches it off and on, and the choice is remembered.
+  //
+  // ---- SOUND ENGINE BEGINS (tools/sound-check.mjs reads from this line to the line that says it ends)
+
+  // HOW LOUD EACH SOUND IS. This is the table to change when an ear says too much or too little: 0 is silent,
+  // twice the number is twice as strong. Nobody had heard these when they were written (17 December 2026).
+  var MIX = {
+    master: 0.9,       // everything
+    river: 0.40,       // the river's rush
+    ford: 0.30,        // the brighter water at the Copper Ford
+    fire: 0.42,        // the forest fire: roar and crackle
+    wind: 0.45,        // wind in the open
+    whistle: 0.12,     // the thin note a strong gust brings
+    leaves: 0.50,      // leaves in the wind, where there are trees
+    birds: 0.14,       // calls as a flock crosses
+    step: 0.26,        // the Kaiju city's footfall
+    splash: 0.30,      // feet and treads in the ford
+    rumble: 0.50,      // a crawler under way
+    clank: 0.16,       // its treads
+    burner: 0.24,      // the balloons' burner
+    creak: 0.14,       // their ropes
+    fountain: 0.34,    // in a town's window: the fountain,
+    steps: 0.26,       //   footsteps,
+    voices: 0.20,      //   and far-off voices
+    tick: 0.22,        // a choice made
+    duck: 0.38         // how much of the outdoors is left while a town's window is open
+  };
+  // The row of numbers the game hands over each frame (the same list is in Sound/Soundscape.cs).
+  var ROW = { river: 0, riverSide: 1, ford: 2, fordSide: 3, fire: 4, fireSide: 5, gust: 6, trees: 7, flock: 8, flockSide: 9,
+              crawl: 10, crawlSide: 11, crawlSpeed: 12, sky: 13, skySide: 14, skyGo: 15, town: 16, rate: 17, count: 18 };
+  var HIT = { footfall: 0, splash: 1, clank: 2, choice: 3 };
+
+  // The sounds that go on and on (water, fire, leaves, a rumble, a town square) are made once, as a few
+  // seconds each that run into their own beginnings without a seam. This takes a moment of arithmetic, so the
+  // page does it off to one side (a worker) and nothing on the screen waits for it. It uses nothing outside
+  // itself, and the same numbers come out every time.
+  function inkSoundTextures() {
+    var seed = 20261217 | 0;
+    function rnd() {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function white(n) { var a = new Float32Array(n); for (var i = 0; i < n; i++) a[i] = rnd() * 2 - 1; return a; }
+    // A filter, run twice round the loop so that what comes out closes on itself.
+    function filter(x, rate, kind, f, q) {
+      var w = 2 * Math.PI * f / rate, cs = Math.cos(w), al = Math.sin(w) / (2 * q), b0, b1, b2;
+      if (kind === 'low') { b0 = (1 - cs) / 2; b1 = 1 - cs; b2 = b0; }
+      else if (kind === 'high') { b0 = (1 + cs) / 2; b1 = -(1 + cs); b2 = b0; }
+      else { b0 = al; b1 = 0; b2 = -al; }
+      var a0 = 1 + al, a1 = -2 * cs / a0, a2 = (1 - al) / a0;
+      b0 /= a0; b1 /= a0; b2 /= a0;
+      var n = x.length, y = new Float32Array(n), x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for (var pass = 0; pass < 2; pass++)
+        for (var i = 0; i < n; i++) {
+          var v = x[i], o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o;
+        }
+      return y;
+    }
+    // A slow rise and fall around 1 that comes back to where it began: whole numbers of waves in the loop.
+    function swell(n, waves, depth) {
+      var g = new Float32Array(n), k, i;
+      for (i = 0; i < n; i++) g[i] = 1;
+      for (k = 0; k < waves.length; k++) {
+        var ph = rnd() * 6.2832, w = 6.2832 * waves[k] / n, d = depth / waves.length;
+        for (i = 0; i < n; i++) g[i] += d * Math.sin(w * i + ph);
+      }
+      return g;
+    }
+    // A restless 0..1 curve through random points, so many a second, closing on itself.
+    function restless(n, rate, perSecond) {
+      var count = Math.max(2, Math.round(perSecond * n / rate)), knots = new Float32Array(count), g = new Float32Array(n), i;
+      for (i = 0; i < count; i++) knots[i] = rnd();
+      for (i = 0; i < n; i++) {
+        var f = i / n * count, k = Math.floor(f), u = (1 - Math.cos((f - k) * Math.PI)) / 2;
+        g[i] = knots[k % count] * (1 - u) + knots[(k + 1) % count] * u;
+      }
+      return g;
+    }
+    // Bring a sound to a set strength (its root mean square), and keep its peaks under a ceiling.
+    function level(a, strength, ceiling) {
+      var s = 0, n = a.length, i, peak = 0;
+      for (i = 0; i < n; i++) s += a[i] * a[i];
+      var k = strength / Math.sqrt(s / n + 1e-12);
+      for (i = 0; i < n; i++) { a[i] *= k; if (Math.abs(a[i]) > peak) peak = Math.abs(a[i]); }
+      if (peak > ceiling) for (i = 0; i < n; i++) a[i] = ceiling * Math.tanh(a[i] / ceiling);
+      return a;
+    }
+    // Drops and bubbles: each a short note that rises as it dies, which is what makes water sound wet.
+    function bubbles(out, rate, perSecond, low, octaves, loud) {
+      var n = out.length, count = Math.round(perSecond * n / rate);
+      for (var b = 0; b < count; b++) {
+        var at = Math.floor(rnd() * n), f = low * Math.pow(2, rnd() * octaves), len = Math.floor(rate * (0.012 + 0.06 * rnd() * rnd()));
+        var rise = 0.1 + 0.6 * rnd(), amp = loud * (0.15 + 0.85 * Math.pow(rnd(), 3)), ph = 0, quick = rate * 0.002, fade = len / 4;
+        for (var j = 0; j < len; j++) {
+          ph += 6.2832 * f * (1 + rise * j / len) / rate;
+          out[(at + j) % n] += amp * Math.sin(ph) * (1 - Math.exp(-j / quick)) * Math.exp(-j / fade);
+        }
+      }
+    }
+    var made = {}, i, j, n, rate;
+
+    // THE RIVER: a broad rush that rises and falls a little, and bubbles over it. The ford plays the same
+    // eight seconds faster and thinner (in the engine below), which is brighter water over stones.
+    rate = 32000; n = rate * 8;
+    (function () {
+      var w = white(n), bed = filter(w, rate, 'band', 950, 0.55), top = filter(w, rate, 'band', 2600, 0.8), rise = swell(n, [3, 7, 13, 22], 0.22);
+      var out = new Float32Array(n);
+      for (i = 0; i < n; i++) out[i] = (bed[i] + 0.45 * top[i]) * rise[i];
+      out = filter(out, rate, 'low', 4200, 0.7);          // a rush, not a hiss: the top of the noise is taken off
+      level(out, 0.1, 0.9);
+      bubbles(out, rate, 46, 520, 2.2, 0.4);
+      made.river = { rate: rate, data: level(out, 0.1, 0.9) };
+    })();
+
+    // THE FIRE: a low roar that laps, a thin hiss, and crackles: bursts a thousandth of a second or a few
+    // long, most of them small and now and then a pop with a little thump under it.
+    rate = 32000; n = rate * 8;
+    (function () {
+      var roar = filter(white(n), rate, 'low', 260, 0.7), lap = swell(n, [5, 11, 19, 29], 0.45);
+      var hiss = filter(white(n), rate, 'high', 4200, 0.7), breath = swell(n, [4, 9], 0.5), out = new Float32Array(n);
+      for (i = 0; i < n; i++) roar[i] *= lap[i];
+      level(roar, 0.05, 0.9);
+      for (i = 0; i < n; i++) hiss[i] *= breath[i];
+      level(hiss, 0.012, 0.9);
+      for (i = 0; i < n; i++) out[i] = roar[i] + hiss[i];
+      var count = 24 * 8;
+      for (var c = 0; c < count; c++) {
+        var at = Math.floor(rnd() * n), len = Math.floor(rate * (0.0004 + 0.004 * rnd() * rnd())), amp = 0.1 + 0.9 * Math.pow(rnd(), 3.5);
+        var soft = 0.25 + 0.7 * rnd(), held = 0, fade = len / 3;
+        for (j = 0; j < len; j++) {
+          held += soft * (rnd() * 2 - 1 - held);
+          out[(at + j) % n] += amp * held * Math.exp(-j / fade);
+        }
+        if (amp > 0.5) {
+          var f = 140 + 80 * rnd(), long = Math.floor(rate * 0.014);
+          for (j = 0; j < long; j++) out[(at + j) % n] += amp * 0.5 * Math.sin(6.2832 * f * j / rate) * Math.exp(-j / (long / 3));
+        }
+      }
+      made.fire = { rate: rate, data: level(out, 0.1, 0.9) };
+    })();
+
+    // LEAVES: a high, dry rustle that flutters, as leaves do, and never holds still.
+    rate = 32000; n = rate * 6;
+    (function () {
+      var body = filter(filter(white(n), rate, 'high', 2400, 0.7), rate, 'band', 5200, 0.45), flutter = restless(n, rate, 9), drift = restless(n, rate, 0.8);
+      for (i = 0; i < n; i++) body[i] *= Math.pow(flutter[i], 2.2) * (0.55 + 0.45 * drift[i]);
+      made.leaves = { rate: rate, data: level(body, 0.1, 0.9) };
+    })();
+
+    // A CRAWLER'S RUMBLE: weight low down, the beat of an engine, and the clatter of tread plates higher
+    // up, where a phone's small loudspeaker can still carry it.
+    rate = 22050; n = rate * 4;
+    (function () {
+      var low = level(filter(white(n), rate, 'low', 95, 0.9), 0.1, 0.9), plates = filter(white(n), rate, 'band', 520, 1.4), out = new Float32Array(n);
+      var growl = level(filter(white(n), rate, 'band', 230, 1.1), 0.06, 0.9), heave = swell(n, [3, 5, 9], 0.3);
+      level(plates, 0.075, 0.9);
+      for (i = 0; i < n; i++) out[i] = low[i] + growl[i] * heave[i] + plates[i] * (0.35 + 0.65 * Math.pow(Math.abs(Math.sin(Math.PI * 8 * i / rate)), 3));
+      var beats = 62, each = n / beats, ring = Math.floor(rate * 0.12);
+      for (var b = 0; b < beats; b++) {
+        var at = Math.floor(b * each), amp = 0.11 * (0.8 + 0.4 * rnd());
+        for (j = 0; j < ring; j++) {
+          var die = Math.exp(-j / (rate * 0.04));
+          out[(at + j) % n] += amp * die * (Math.sin(6.2832 * 58 * j / rate) + 0.6 * Math.sin(6.2832 * 116 * j / rate));
+        }
+      }
+      made.rumble = { rate: rate, data: level(out, 0.1, 0.9) };
+    })();
+
+    // IN A TOWN'S WINDOW, three things of different lengths, so that together they do not repeat for a long
+    // while. The fountain: small water.
+    rate = 24000; n = rate * 5;
+    (function () {
+      var out = filter(white(n), rate, 'band', 3200, 0.5), rise = swell(n, [2, 5, 9], 0.18);
+      for (i = 0; i < n; i++) out[i] *= rise[i];
+      level(out, 0.05, 0.9);
+      bubbles(out, rate, 34, 900, 2.0, 0.3);
+      made.fountain = { rate: rate, data: level(out, 0.1, 0.9) };
+    })();
+    // Footsteps: three walkers on paving, each at their own pace, one of them stopping for a while.
+    rate = 22050; n = rate * 7;
+    (function () {
+      var out = new Float32Array(n), walkers = [{ count: 13, f: 190, amp: 1, rest: -1 }, { count: 11, f: 150, amp: 0.8, rest: 5 }, { count: 15, f: 240, amp: 0.6, rest: -1 }];
+      for (var w = 0; w < walkers.length; w++) {
+        var who = walkers[w], pace = n / who.count, start = rnd() * pace;
+        for (var k = 0; k < who.count; k++) {
+          if (who.rest >= 0 && k >= who.rest && k < who.rest + 4) continue;
+          var at = Math.floor(start + k * pace + (rnd() - 0.5) * 0.03 * rate) + n, f = who.f * (k % 2 ? 1.06 : 0.94) * (0.97 + 0.06 * rnd());
+          var heel = Math.floor(rate * 0.05), scuff = Math.floor(rate * 0.03), held = 0;
+          for (j = 0; j < heel; j++) out[(at + j) % n] += who.amp * 0.6 * Math.sin(6.2832 * f * j / rate) * Math.exp(-j / (rate * 0.012));
+          for (j = 0; j < scuff; j++) { held += 0.25 * (rnd() * 2 - 1 - held); out[(at + j) % n] += who.amp * 0.5 * held * Math.exp(-j / (rate * 0.008)); }
+        }
+      }
+      made.steps = { rate: rate, data: level(out, 0.1, 0.9) };
+    })();
+    // Far-off voices: nobody says a word. Each of nine talkers is a buzz at a speaking pitch with some breath
+    // in it, shaped by two moving resonances as a mouth shapes a vowel, in syllables and phrases with pauses
+    // between; then all of it is muffled and smeared, as voices are across a square, so that no one voice
+    // stands out.
+    rate = 22050; n = rate * 11;
+    (function () {
+      var vowels = [[730, 1090], [270, 2290], [300, 870], [530, 1840], [570, 840], [440, 1020], [390, 1990], [660, 1720]];
+      var all = new Float32Array(n), x = new Float32Array(n), f1 = new Float32Array(n), f2 = new Float32Array(n);
+      for (var who = 0; who < 9; who++) {
+        var pitch = 95 + 120 * rnd(), speed = 3.2 + 1.4 * rnd(), time = rnd() * 1.5 * rate, ph = 0, loud = 0.5 + 0.5 * rnd();
+        for (i = 0; i < n; i++) { x[i] = 0; f1[i] = 500; f2[i] = 1500; }
+        while (time < n) {
+          var words = 4 + Math.floor(rnd() * 6);
+          for (var s = 0; s < words && time < n; s++) {
+            var long = rate / speed * (0.75 + 0.5 * rnd()), v = vowels[Math.floor(rnd() * vowels.length)], len = Math.floor(long * 0.78);
+            var a = v[0] * (0.9 + 0.2 * rnd()), b = Math.min(2400, v[1] * (0.9 + 0.2 * rnd())), p = pitch * (1.12 - 0.24 * s / words) * (0.96 + 0.08 * rnd());
+            var at = Math.floor(time), stress = 0.6 + 0.4 * rnd(), bend = 0.88 + 0.24 * rnd();
+            for (j = 0; j < Math.floor(long); j++) { f1[(at + j) % n] = a; f2[(at + j) % n] = b; }
+            for (j = 0; j < len; j++) {
+              ph += p * (1 + (bend - 1) * j / len) * (1 + 0.02 * Math.sin(6.2832 * 5.2 * (at + j) / rate)) / rate;
+              x[(at + j) % n] += stress * (2 * (ph - Math.floor(ph)) - 1 + 0.5 * (rnd() * 2 - 1)) * Math.pow(Math.sin(Math.PI * j / len), 0.7);
+            }
+            time += long;
+          }
+          time += rate * (0.3 + 1.2 * rnd());
+        }
+        var g1 = 500, g2 = 1500, lo1 = 0, bd1 = 0, lo2 = 0, bd2 = 0, damp = 0.13;
+        for (var pass = 0; pass < 2; pass++)
+          for (i = 0; i < n; i++) {
+            g1 += 0.003 * (f1[i] - g1); g2 += 0.003 * (f2[i] - g2);
+            var c1 = 2 * Math.sin(Math.PI * g1 / rate), c2 = 2 * Math.sin(Math.PI * g2 / rate), hi;
+            lo1 += c1 * bd1; hi = x[i] - lo1 - damp * bd1; bd1 += c1 * hi;
+            lo2 += c2 * bd2; hi = x[i] - lo2 - damp * bd2; bd2 += c2 * hi;
+            if (pass) all[i] += loud * (bd1 + 0.5 * bd2);
+          }
+      }
+      var far = filter(all, rate, 'low', 1400, 0.6), out = new Float32Array(n);
+      var echoes = [[0.071, 0.34], [0.113, 0.3], [0.167, 0.24], [0.229, 0.19], [0.307, 0.14], [0.389, 0.1]];
+      for (i = 0; i < n; i++) out[i] = far[i];
+      for (var e = 0; e < echoes.length; e++) {
+        var back = Math.floor(rate * echoes[e][0]), much = echoes[e][1];
+        for (i = 0; i < n; i++) out[i] += much * far[(i - back + n) % n];
+      }
+      made.voices = { rate: rate, data: level(out, 0.1, 0.9) };
+    })();
+    return made;
+  }
+
+  // The instruments. It builds its wiring on whatever audio context it is given, so the same code that plays
+  // for a player can be run silently, faster than the clock, by a test that then looks at what came out.
+  function InkSound(ctx, mix) {
+    var seed = 7;
+    function rnd() {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function span(a, b) { return a + (b - a) * rnd(); }
+    var rate = ctx.sampleRate, i;
+
+    // Everything meets here: the outdoors and a town's window, then the one loudness for all of it, then a
+    // gentle ceiling so that a footfall on top of everything else rounds off instead of cracking.
+    var out = ctx.createGain(), soft = ctx.createWaveShaper(), outdoors = ctx.createGain(), indoors = ctx.createGain();
+    out.gain.value = 0;
+    indoors.gain.value = 0;
+    var curve = new Float32Array(2049);
+    for (i = 0; i < curve.length; i++) {
+      var x = i / (curve.length - 1) * 2 - 1, a = Math.abs(x);
+      curve[i] = (x < 0 ? -1 : 1) * (a < 0.5 ? a : 0.5 + 0.45 * Math.tanh((a - 0.5) / 0.45));
+    }
+    soft.curve = curve;
+    outdoors.connect(out); indoors.connect(out); out.connect(soft); soft.connect(ctx.destination);
+    // two ears for a test to listen with (they change nothing that is heard)
+    var split = ctx.createChannelSplitter(2), ears = [ctx.createAnalyser(), ctx.createAnalyser()];
+    ears[0].fftSize = ears[1].fftSize = 4096;
+    soft.connect(split); split.connect(ears[0], 0); split.connect(ears[1], 1);
+
+    var noise = ctx.createBuffer(1, Math.floor(rate * 3), rate), grains = noise.getChannelData(0);
+    for (i = 0; i < grains.length; i++) grains[i] = rnd() * 2 - 1;
+    function air() { var s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; return s; }
+    function sieve(kind, f, q) { var b = ctx.createBiquadFilter(); b.type = kind; b.frequency.value = f; b.Q.value = q; return b; }
+
+    // A sound's place: how loud, and how far to the left or right.
+    function place(bus, side) {
+      var g = ctx.createGain();
+      g.gain.value = 0;
+      if (ctx.createStereoPanner) {
+        var p = ctx.createStereoPanner();
+        p.pan.value = side || 0;
+        g.connect(p); p.connect(bus);
+        return { node: g, gain: g.gain, side: p.pan, end: p };
+      }
+      g.connect(bus);
+      return { node: g, gain: g.gain, side: null, end: g };
+    }
+    // Move a setting towards a value, smoothly, and only when the value has really changed.
+    var held = {};
+    function aim(key, setting, value, time) {
+      if (!setting || !(value === value)) return;
+      if (held[key] !== undefined && Math.abs(held[key] - value) < 0.003) return;
+      held[key] = value;
+      setting.setTargetAtTime(value, ctx.currentTime, time);
+    }
+
+    var river = place(outdoors), ford = place(outdoors), fire = place(outdoors), leaves = place(outdoors), rumble = place(outdoors);
+    var fountain = place(indoors), steps = place(indoors), voices = place(indoors);
+    var stones = sieve('highpass', 1300, 0.7), engine = null;
+    stones.connect(ford.node);
+    // A texture has arrived from the worker: set it going round and round.
+    function give(name, data, dataRate) {
+      var b = ctx.createBuffer(1, data.length, dataRate);
+      b.getChannelData(0).set(data);
+      function play(into, speed, from) {
+        var s = ctx.createBufferSource();
+        s.buffer = b; s.loop = true; s.playbackRate.value = speed;
+        s.connect(into); s.start(0, from * b.duration);
+        return s;
+      }
+      if (name === 'river') { play(river.node, 1, 0); play(stones, 1.31, 0.37); }
+      else if (name === 'fire') play(fire.node, 1, 0.2);
+      else if (name === 'leaves') play(leaves.node, 1, 0.5);
+      else if (name === 'rumble') engine = play(rumble.node, 1, 0);
+      else if (name === 'fountain') { play(fountain.node, 1, 0); fountain.gain.value = mix.fountain; }
+      else if (name === 'steps') { play(steps.node, 1, 0); steps.gain.value = mix.steps; }
+      else if (name === 'voices') { play(voices.node, 1, 0.3); voices.gain.value = mix.voices; }
+    }
+
+    // THE WIND is made as it goes, out of noise through two wide sieves, one a little to each side, whose
+    // pitch and strength follow the gusts; a strong gust brings a thin whistling note as well. A second sieve
+    // after each takes the top off, so that it is a rush of air and not a hiss.
+    var windL = place(outdoors, -0.55), windR = place(outdoors, 0.55), whistle = place(outdoors, 0.15);
+    var bandL = sieve('bandpass', 300, 0.9), bandR = sieve('bandpass', 360, 0.9), bandW = sieve('bandpass', 900, 3.2);
+    var hushL = sieve('lowpass', 720, 0.7), hushR = sieve('lowpass', 860, 0.7);
+    var airL = air(), airR = air();
+    airL.connect(bandL); bandL.connect(hushL); hushL.connect(windL.node);
+    airR.connect(bandR); bandR.connect(hushR); hushR.connect(windR.node);
+    airR.connect(bandW); bandW.connect(whistle.node);
+    airL.start(0, 0.11); airR.start(0, 1.63);
+
+    var nextBurn = -1, nextCreak = -1, nextCall = 0, timeRate = 1;
+
+    // Once a frame: the row of numbers from the game.
+    function frame(h, at, n) {
+      if (n < ROW.count) return;
+      var t = ctx.currentTime, g = h[at + ROW.gust], gust = g < 0 ? 0 : g > 1 ? 1 : g;
+      aim('river', river.gain, mix.river * h[at + ROW.river], 0.25); aim('riverSide', river.side, h[at + ROW.riverSide], 0.25);
+      aim('ford', ford.gain, mix.ford * h[at + ROW.ford], 0.25); aim('fordSide', ford.side, h[at + ROW.fordSide], 0.25);
+      aim('fire', fire.gain, mix.fire * h[at + ROW.fire], 0.25); aim('fireSide', fire.side, h[at + ROW.fireSide], 0.25);
+      var blow = 0.2 + 0.8 * Math.pow(gust, 1.5);
+      aim('windL', windL.gain, mix.wind * blow, 0.5); aim('windR', windR.gain, mix.wind * blow * 0.91, 0.5);   // the right is pitched higher and lets more through
+      aim('bandL', bandL.frequency, 230 + 520 * gust, 0.5); aim('bandR', bandR.frequency, 290 + 640 * gust, 0.5);
+      aim('hushL', hushL.frequency, 2.4 * (230 + 520 * gust), 0.5); aim('hushR', hushR.frequency, 2.4 * (290 + 640 * gust), 0.5);
+      aim('whistle', whistle.gain, mix.whistle * Math.max(0, gust - 0.5) * 2, 0.6); aim('bandW', bandW.frequency, 650 + 900 * gust, 0.8);
+      aim('leaves', leaves.gain, mix.leaves * h[at + ROW.trees] * (0.2 + 0.8 * Math.pow(gust, 1.3)), 0.4);
+      var speed = h[at + ROW.crawlSpeed];
+      aim('rumble', rumble.gain, mix.rumble * h[at + ROW.crawl] * Math.pow(speed, 0.7), 0.2); aim('rumbleSide', rumble.side, h[at + ROW.crawlSide], 0.25);
+      if (engine) aim('engine', engine.playbackRate, 0.8 + 0.34 * speed, 0.3);
+      var town = h[at + ROW.town] > 0.5;
+      aim('outdoors', outdoors.gain, town ? mix.duck : 1, 0.3); aim('indoors', indoors.gain, town ? 1 : 0, 0.35);
+      timeRate = h[at + ROW.rate] > 1 ? h[at + ROW.rate] : 1;
+
+      // things that come now and then, while what makes them is near
+      var sky = h[at + ROW.sky], flock = h[at + ROW.flock];
+      if (nextBurn < 0) { nextBurn = t + span(2, 5); nextCreak = t + span(4, 9); }
+      if (sky > 0.04) {
+        if (t >= nextBurn) {
+          burner(sky, h[at + ROW.skySide]);
+          nextBurn = t + (h[at + ROW.skyGo] > 0.15 ? span(7, 12) : span(14, 24));
+          if (nextCreak < t + 3.2) nextCreak = t + span(3.2, 6);          // the ropes take the strain after the breath, not under it
+        }
+        if (t >= nextCreak) { creak(sky, h[at + ROW.skySide]); nextCreak = t + span(6, 13); }
+      }
+      if (flock > 0.04 && t >= nextCall) { call(flock, h[at + ROW.flockSide]); nextCall = t + span(0.7, 2.2); }
+    }
+
+    // ---- single moments. Each builds a few short-lived parts and clears them away when it has sounded.
+    function swellAndDie(setting, t, peak, rise, fall) {
+      setting.setValueAtTime(0.0001, t);
+      setting.exponentialRampToValueAtTime(peak, t + rise);
+      setting.exponentialRampToValueAtTime(0.0001, t + rise + fall);
+    }
+    function tone(into, t, f0, f1, glide, peak, rise, fall, shape) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = shape || 'sine';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + glide);
+      swellAndDie(g.gain, t, peak, rise, fall);
+      o.connect(g); g.connect(into);
+      o.start(t); o.stop(t + rise + fall + 0.02);
+      return o;
+    }
+    function puff(into, t, peak, rise, fall) {
+      var s = air(), g = ctx.createGain();
+      swellAndDie(g.gain, t, peak, rise, fall);
+      s.connect(g); g.connect(into);
+      s.start(t, rnd() * 2.5); s.stop(t + rise + fall + 0.02);
+      return s;
+    }
+    function once(side, loud) { var p = place(outdoors, side); p.gain.value = loud; return p; }
+    function clearAfter(source, p) { source.onended = function () { try { p.end.disconnect(); } catch (e) { } }; }
+
+    // The Kaiju city's foot. Most of a heavy footfall is too low for a phone's or a laptop's small loudspeaker
+    // to play at all (the first version measured 99% of its strength under 200 Hz), so beside the weight low
+    // down there is a knock higher up, the ground giving, and the grit in it, which any loudspeaker carries.
+    function footfall(strength, side) {
+      var t = ctx.currentTime + 0.004, p = once(side, mix.step * strength / Math.sqrt(timeRate)), tune = span(0.9, 1.1);
+      clearAfter(tone(p.node, t, 84 * tune, 43 * tune, 0.17, 1.0, 0.005, 0.36), p);
+      tone(p.node, t, 236 * tune, 118 * tune, 0.08, 0.9, 0.003, 0.15);
+      var earth = sieve('lowpass', 800, 0.7), grit = sieve('bandpass', 1700 * tune, 0.8);
+      earth.connect(p.node); grit.connect(p.node);
+      puff(earth, t, 1.8, 0.004, 0.13);
+      puff(grit, t + 0.008, 1.2, 0.003, 0.07);
+    }
+    // Water thrown up: a rush that falls in pitch, a little spray, and a few drops after it.
+    function splash(strength, side) {
+      var t = ctx.currentTime + 0.004, p = once(side, mix.splash * strength / Math.sqrt(timeRate)), tune = span(0.8, 1.25);
+      var body = sieve('bandpass', 2700 * tune, 1.1), spray = sieve('highpass', 3600, 0.7);
+      body.frequency.setValueAtTime(2700 * tune, t);
+      body.frequency.exponentialRampToValueAtTime(750 * tune, t + 0.3);
+      body.connect(p.node); spray.connect(p.node);
+      clearAfter(puff(body, t, 1.0, 0.01, 0.42), p);
+      puff(spray, t, 0.3, 0.004, 0.11);
+      for (var k = 0; k < 3; k++) { var f = span(650, 1500); tone(p.node, t + span(0.07, 0.3), f, f * 1.35, 0.04, 0.22, 0.003, 0.05); }
+    }
+    // A tread plate coming down: a dull iron note (its partials are not in tune, as iron's are not), and a tick.
+    var clanks = 0;
+    function clank(strength, side) {
+      var t = ctx.currentTime + 0.004, p = once(side, mix.clank * strength / Math.sqrt(timeRate));
+      var f = 415 * (clanks++ % 2 ? 1.12 : 1) * span(0.97, 1.03), dull = sieve('lowpass', 3600, 0.7), bite = sieve('bandpass', 2300, 2);
+      var parts = [1, 2.32, 3.86, 5.18, 6.71], loud = [0.5, 0.3, 0.21, 0.13, 0.08], ring = [0.3, 0.22, 0.15, 0.1, 0.07];
+      dull.connect(p.node); bite.connect(p.node);
+      for (var k = 0; k < parts.length; k++) {
+        var o = tone(dull, t, f * parts[k], f * parts[k] * 0.995, ring[k], loud[k], 0.002, ring[k]);
+        if (k === 0) clearAfter(o, p);
+      }
+      puff(bite, t, 0.8, 0.001, 0.025);
+    }
+    // A choice made: a soft tick, like a pen touching paper. It comes from nowhere in particular.
+    function tick() {
+      var t = ctx.currentTime + 0.002, p = once(0, mix.tick), nib = sieve('bandpass', 3300, 1.2), thin = sieve('highpass', 1400, 0.7);
+      nib.connect(thin); thin.connect(p.node);
+      clearAfter(puff(nib, t, 1.0, 0.001, 0.035), p);
+    }
+    // A bird's call: two to five quick notes that slide, high up.
+    function call(strength, side) {
+      var t = ctx.currentTime + 0.01, p = once(side, mix.birds * strength), notes = 2 + Math.floor(rnd() * 4), pitch = span(3100, 5200), o = null;
+      for (var k = 0; k < notes; k++) {
+        var d = span(0.05, 0.11), f = pitch * span(0.86, 1.18);
+        o = tone(p.node, t, f, f * span(0.72, 1.32), d, span(0.5, 1), 0.012, d, 'triangle');
+        t += d + span(0.03, 0.09);
+      }
+      clearAfter(o, p);
+    }
+    // The balloons' burner: a breath of flame for a second or two, fluttering.
+    function burner(strength, side) {
+      var t = ctx.currentTime + 0.01, len = span(0.8, 1.6), p = once(side, mix.burner * strength);
+      var s = air(), g = ctx.createGain(), shake = ctx.createGain(), wob = ctx.createOscillator(), depth = ctx.createGain();
+      var roar = sieve('lowpass', 1500, 0.5), chest = sieve('bandpass', 260, 0.9);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(1, t + 0.09);
+      g.gain.setValueAtTime(1, t + len);
+      g.gain.setTargetAtTime(0, t + len, 0.16);
+      wob.frequency.value = span(21, 31);
+      depth.gain.value = 0.2;
+      wob.connect(depth); depth.connect(shake.gain);
+      s.connect(g); g.connect(shake); shake.connect(roar); shake.connect(chest); roar.connect(p.node); chest.connect(p.node);
+      s.start(t, rnd() * 2); s.stop(t + len + 1);
+      wob.start(t); wob.stop(t + len + 1);
+      clearAfter(s, p);
+    }
+    // A rope taking the strain: a run of small dry ticks, quickening or slowing, through a narrow sieve.
+    function creak(strength, side) {
+      var t = ctx.currentTime + 0.01, p = once(side, mix.creak * strength), count = 7 + Math.floor(rnd() * 9), gap = span(0.02, 0.04), f = span(700, 1300);
+      var s = air(), g = ctx.createGain(), wood = sieve('bandpass', f, 9), grain = sieve('bandpass', f * 2.3, 6), thin = ctx.createGain(), at = t;
+      thin.gain.value = 0.4;
+      g.gain.setValueAtTime(0, t);
+      for (var k = 0; k < count; k++) {
+        g.gain.setValueAtTime(Math.sin(Math.PI * (k + 0.5) / count) * span(0.6, 1), at);
+        g.gain.setTargetAtTime(0, at + 0.002, 0.004);
+        gap *= span(0.9, 1.08);
+        at += gap;
+      }
+      s.connect(g); g.connect(wood); g.connect(grain); wood.connect(p.node); grain.connect(thin); thin.connect(p.node);
+      s.start(t, rnd() * 2); s.stop(at + 0.2);
+      clearAfter(s, p);
+    }
+
+    // A single moment from the game. Never more of one kind than an ear can tell apart.
+    var lastHit = [-9, -9, -9, -9], apart = [0.06, 0.09, 0.12, 0.05];
+    function hit(kind, strength, side) {
+      var t = ctx.currentTime;
+      if (!(kind >= 0 && kind < 4) || t - lastHit[kind] < apart[kind]) return;
+      lastHit[kind] = t;
+      if (kind === HIT.footfall) footfall(strength, side);
+      else if (kind === HIT.splash) splash(strength, side);
+      else if (kind === HIT.clank) clank(strength, side);
+      else tick();
+    }
+
+    // The one loudness for everything: 1 for sound, 0 for none.
+    function level(v) { aim('all', out.gain, v * mix.master, 0.07); }
+
+    // What the two ears hear at this moment: [left strength, left peak, right strength, right peak], where
+    // 1 is as loud as a sound can be.
+    function probe() {
+      var r = [], a = new Float32Array(ears[0].fftSize);
+      for (var c = 0; c < 2; c++) {
+        ears[c].getFloatTimeDomainData(a);
+        var s = 0, peak = 0;
+        for (var k = 0; k < a.length; k++) { s += a[k] * a[k]; if (Math.abs(a[k]) > peak) peak = Math.abs(a[k]); }
+        r.push(Math.sqrt(s / a.length), peak);
+      }
+      return r;
+    }
+
+    return { frame: frame, hit: hit, give: give, level: level, probe: probe };
+  }
+  // ---- SOUND ENGINE ENDS
+
+  // ?mix=river:0.2,fire:0 changes entries of the table, to try a balance without building anything.
+  // ?only=fire (or ?only=fountain,steps,voices) leaves just those sounds on, to listen to one by itself.
+  (query.get('mix') || '').split(',').forEach(function (pair) {
+    var kv = pair.split(':'), v = parseFloat(kv[1]);
+    if (kv[0] in MIX && v >= 0) MIX[kv[0]] = v;
+  });
+  if (query.get('only')) {
+    var kept = query.get('only').split(',');
+    for (var entry in MIX) if (entry !== 'master' && entry !== 'duck' && kept.indexOf(entry) < 0) MIX[entry] = 0;
+  }
+
+  var soundOn = stored('sound') !== 'off' && !query.has('mute');
+  var audio = null, instruments = null, textures = null, lastRow = 0;
+
+  function showSpeaker() {
+    speaker.classList.toggle('off', !soundOn);
+    speaker.setAttribute('aria-label', soundOn ? 'Sound: on' : 'Sound: off');
+  }
+  function handTextures() {
+    if (!instruments || !textures) return;
+    for (var name in textures) instruments.give(name, textures[name].data, textures[name].rate);
+    textures = {};                               // each is handed over once
+  }
+  // Make the long sounds, off to one side, once the game itself has finished starting.
+  function makeTextures() {
+    function here() { setTimeout(function () { try { textures = inkSoundTextures(); handTextures(); } catch (e) { mishap('sound: ' + e); } }, 2500); }
+    try {
+      var source = 'onmessage = function () { var made = (' + inkSoundTextures.toString() + ')(), hand = []; ' +
+                   'for (var k in made) hand.push(made[k].data.buffer); postMessage(made, hand); };';
+      var worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+      worker.onmessage = function (e) { textures = e.data; handTextures(); worker.terminate(); };
+      worker.onerror = function () { worker.terminate(); here(); };
+      worker.postMessage(0);
+    } catch (e) { here(); }
+  }
+  // Sound may begin only inside a click, a tap or a key press: this is called from every one of them.
+  function wake() {
+    if (!soundOn || document.hidden) return;
+    try {
+      if (!audio) {
+        var Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        audio = new Context();
+        instruments = InkSound(audio, MIX);
+        handTextures();
+      }
+      if (audio.state !== 'running') audio.resume();
+    } catch (e) { mishap('sound: ' + e); }
+  }
+  ['pointerup', 'touchend', 'mousedown', 'keydown', 'click'].forEach(function (name) { window.addEventListener(name, wake, true); });
+
+  // The speaker mark. Off means off at once and for the next visit too.
+  speaker.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  speaker.addEventListener('click', function () {
+    soundOn = !soundOn;
+    store('sound', soundOn ? 'on' : 'off');
+    showSpeaker();
+    if (soundOn) wake();
+    listen();
+  });
+  showSpeaker();
+
+  // Sound is on only while it is wanted, the page is in view and the game is running (it sends a row of
+  // numbers every frame; if they stop, so does the sound, half a second later).
+  function listen() {
+    if (!audio || !instruments) return;
+    var wanted = soundOn && !document.hidden;
+    try {
+      instruments.level(wanted && performance.now() - lastRow < 1500 ? 1 : 0);
+      if (!wanted && audio.state === 'running') setTimeout(function () { if ((!soundOn || document.hidden) && audio.state === 'running') audio.suspend(); }, 350);
+      else if (wanted && audio.state === 'suspended' && navigator.userActivation && navigator.userActivation.hasBeenActive) audio.resume();
+    } catch (e) { mishap('sound: ' + e); }
+  }
+  setInterval(listen, 500);
+  document.addEventListener('visibilitychange', listen);
+
+  // What the game calls (through Plugins/InkValley.jslib), and what a test can ask.
+  window.inkSound = {
+    frame: function (heap, at, count) {
+      lastRow = performance.now();
+      if (instruments && audio.state === 'running') instruments.frame(heap, at, count);
+    },
+    hit: function (kind, strength, side) {
+      if (instruments && soundOn && audio.state === 'running') instruments.hit(kind, strength, side);
+    },
+    probe: function () { return instruments ? instruments.probe() : null; },
+    state: function () { return { on: soundOn, context: audio ? audio.state : 'none', made: !!textures, mix: MIX }; }
+  };
+
+  // -------------------------------------------------------------------------------------------- the game
   createUnityInstance(canvas, {
     arguments: [],
-    dataUrl: "Build/60c91f2eaa5c3a00efe8e8e9fcf20726.data.unityweb",
-    frameworkUrl: "Build/dfe3946a5bd73e64ef031a68ac5fd117.framework.js.unityweb",
-    codeUrl: "Build/2d6ecbcaf873435913a14da880caab69.wasm.unityweb",
+    dataUrl: "Build/f3e05ccbd45fccea10c500b76f071151.data.unityweb",
+    frameworkUrl: "Build/ea2bb22f3269dc377812abf86068dffc.framework.js.unityweb",
+    codeUrl: "Build/e55ba0aa7f0f067a0733774042937dde.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Ink Valley",
     productName: "Moving Cities",
@@ -77,20 +890,19 @@
     devicePixelRatio: ratio
   }, function (progress) {
     document.querySelector('#bar i').style.width = Math.round(progress * 100) + '%';
+    harbour.progress(progress);
   }).then(function (unity) {
     window.unityInstance = unity;
     window.inkValleyLoad.seconds = (performance.now() - started) / 1000;
     window.inkValleyLoad.sinceOpening = performance.now() / 1000;
     wait.style.opacity = 0;
     setTimeout(function () { wait.style.display = 'none'; }, 700);
-    canvas.focus();
-    if (!query.has('bench')) {
-      var hint = document.querySelector('#hint');
-      setTimeout(function () { hint.style.opacity = 1; }, 1500);
-      var away = function () { hint.style.opacity = 0; };
-      canvas.addEventListener('pointerdown', away, { once: true });
-      setTimeout(away, 14000);
-    }
+    help.classList.add('shown');
+    speaker.classList.add('shown');
+    makeTextures();
+    // The teaching lines, for a player this computer has not seen finish them (the "?" brings them back).
+    // They begin a moment after the map appears, so that the map is seen first.
+    harbour.ready();
     if (query.has('stats')) {
       var box = document.querySelector('#stats');
       box.style.display = 'block';
@@ -107,6 +919,7 @@
     var fail = document.querySelector('#fail');
     fail.style.display = 'block';
     fail.textContent = 'The valley could not start: ' + message;
+    harbour.failed(fail.textContent);
   });
 </script>
 </body>
