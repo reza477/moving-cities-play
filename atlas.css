@@ -33,14 +33,37 @@
 #atlas #controls button {padding:.3em .76em; font-weight:bold}
 #atlas #controls button+button {border-left:1px solid #e3ce933f; min-width:2.7em}
 #atlas #controls button:hover,#atlas #locate:hover {color:#ffda92}
-#compass {bottom:2.9%; right:var(--edge); width:clamp(155px,15.5%,310px); padding:.42em .46em .25em}
-#atlas #chart {width:100%; aspect-ratio:4/1; min-height:29px; overflow:hidden; cursor:crosshair; touch-action:none;
-  background:linear-gradient(145deg,#e1c48b,#eee0af); border:1px solid var(--brass)}
-#atlas #chart svg {width:100%; height:100%}
+#compass {bottom:2.9%; right:var(--edge); width:clamp(180px,19%,min(370px,40dvh)); padding:.42em .46em .25em}
+/* The chart (20 December 2026): the painted land drawn small, with what moves on it drawn over. The picture
+   is chart.jpg; the marks are atlas.js's (chartMap, drawHerd), in the game's own pixels. */
+#atlas #chart {position:relative; width:100%; overflow:hidden; cursor:crosshair; touch-action:none;
+  background:#b99a62; border:1px solid var(--brass); box-shadow:0 0 0 1px #2c1c12, inset 0 0 0 1px #2c1c12aa}
+#atlas #chart img {position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;
+  user-select:none; -webkit-user-select:none}
+#atlas #chart svg {position:absolute; inset:0; width:100%; height:100%; overflow:hidden}
+#chart-shade {fill:#1c1008; fill-opacity:.24}
+#view-edge {fill:none; stroke:#2c1c12; stroke-opacity:.85; stroke-width:62}
+#view-area {fill:none; stroke:#fff6ce; stroke-width:30}
+#chart-rose path {fill:#fff2d1; stroke:#2c1c12; stroke-width:16; stroke-linejoin:round; opacity:.92}
+#chart-rose circle {fill:#b3261a; stroke:#2c1c12; stroke-width:10}
+#chart-sites circle {fill:#3b281f; stroke:#fff2d1; stroke-width:16}
+#chart-sites circle.bound {fill:#f0bb4c; stroke:#2c1c12; stroke-width:22}
+#here .pin {fill:#c8301b; stroke:#fff6ce; stroke-width:46}
+#here .pulse {fill:none; stroke:#fff6ce; stroke-width:30}
+#chart-herd .prey :is(rect,ellipse,path) {fill:#f3e2b4; stroke:#2c1c12; stroke-width:24; stroke-linejoin:round; stroke-linecap:round}
+#chart-herd .prey.wagon rect {fill:#c25a3f}
+#chart-herd .prey.calf path {fill:#a9b56f}
+#chart-herd .prey .pulse {display:none; fill:none; stroke:#ff6a3d; stroke-width:30}
+#chart-herd .prey.hunted .pulse {display:inline}
+#chart-herd .prey.hunted :is(rect,ellipse,path) {fill:#ff5a34; stroke:#fff2d1}
+#chart-herd .rumour circle {fill:#7fd6c826; stroke:#b9f2e6; stroke-width:22; stroke-dasharray:70 60; animation:rumour 2.6s ease-in-out infinite}
+#chart-herd .rumour text {fill:#eafff8; font:bold 300px Georgia,serif; text-anchor:middle; paint-order:stroke; stroke:#1c3b36; stroke-width:50;
+  animation:rumour 2.6s ease-in-out infinite}
+@keyframes rumour {50% {opacity:.4}}
 .compass-row {display:flex; align-items:center; gap:.4em; font-variant:small-caps; font-weight:bold; letter-spacing:.045em}
 #atlas #locate {color:var(--brass); padding:.26em .2em .18em; margin-right:.2em}
 #atlas #locate svg {width:1.15em;height:1.15em}
-#atlas #wet {position:absolute; right:var(--edge); bottom:19%; padding:.65em 1em}
+#atlas #wet {right:0; bottom:calc(100% + .65em); white-space:nowrap; padding:.65em 1em}
 #atlas .paper {
   position:absolute; color:#38251b; background:
     radial-gradient(ellipse at 70% 40%, #fff6df73, transparent 60%),
@@ -63,27 +86,30 @@
   color:var(--cream); border-radius:.24em; padding:.68em .86em; box-shadow:inset 0 0 0 1px #132825,inset 0 0 0 3px #d1aa65;
 }
 #atlas button.seal:hover:enabled {background:#305c51}
-#atlas #square {position:absolute; transform:translate(-50%,-50%); pointer-events:none}
+#atlas #square {position:absolute; transform:translate(-50%,-50%); pointer-events:none; clip-path:circle(47.4%)}
 #atlas button.lot {position:absolute; transform:translate(-50%,-50%); border-radius:40%; outline-offset:0}
-#atlas .lot i {position:absolute; inset:0; display:none; background-image:url("works.png"); background-repeat:no-repeat;
-  filter:drop-shadow(1px 4px 2px #2c16075e)}
-#atlas .lot.built i {display:block}
-#atlas .lot.added i {animation:raise .55s ease-out; transform-origin:50% 95%}
+#atlas .lot i {position:absolute; inset:0; pointer-events:none;
+  filter:drop-shadow(1px 3px 1.5px #2c160773) brightness(.95) contrast(.93); animation:raise .42s ease-out; transform-origin:50% 98%}
+#atlas .lot i canvas {display:block; width:100%; height:100%; background:transparent}
 @keyframes raise {from {transform:scale(.72); opacity:.34} to {transform:scale(1);opacity:1}}
 #atlas .lot b {position:relative; display:grid; place-items:center; color:#fff0c2; border-radius:50%; width:1.9em; height:1.9em;
   font-weight:bold; background:#1b3a36ed; border:2px solid #f4d38c; outline:1px solid #523317; box-shadow:0 2px 6px #2c1107a8;
   text-shadow:0 1px 1px #20150690; font-size:.9em}
 #atlas .lot:not(.built) b {font-size:1.25em; width:1.68em; height:1.68em; color:#492a14; background:#ffdfa2; border-color:#fff0cc}
 #atlas .lot.added b {transform:translateY(115%)}
+#atlas .lot[data-level="2"] b,#atlas .lot[data-level="3"] b {position:absolute; bottom:4%; transform:none}
 #atlas .lot.damaged b {transform:translateY(84%)}
 #atlas .lot.lit b,#atlas .lot[aria-pressed=true] b,#atlas .lot:focus-visible b {background:#8f3b24; color:#fff8d7; outline:2px solid #ffe3a2}
-#atlas .lot.lit i,#atlas .lot[aria-pressed=true] i {filter:drop-shadow(0 2px 3px #51321a) brightness(1.08)}
+#atlas .lot.lit i,#atlas .lot[aria-pressed=true] i {filter:drop-shadow(0 2px 3px #51321a) contrast(.96)}
 #atlas #saying {position:absolute; transform:translate(-50%,-100%); width:max-content;
   max-width:18%; background:#fff4d9; border:1px solid #543722; color:#312319; border-radius:.52em;
   box-shadow:0 3px 8px #33210966; padding:.53em .82em; font-style:italic; font-size:1.01em; text-align:center}
 #saying:after {content:""; position:absolute; left:var(--tail,48%); bottom:-.41em; width:.72em; height:.72em; background:#fff4d9;
   transform:rotate(45deg); border:solid #543722; border-width:0 1px 1px 0}
-#atlas #district {top:51%; transform:translateY(-50%); width:29%; min-width:18em; max-height:80%;
+/* The town's panel stands from a fixed top, level with the top of the town's window, and grows downwards.
+   (It used to be centred on its own height, so every choice that changed its height moved the whole list
+   under the pointer, and the next click landed on another row.) */
+#atlas #district {top:12%; width:29%; min-width:18em; max-height:80%;
   overflow-y:auto; scrollbar-width:thin; scrollbar-color:#997041 #efd9aa; overscroll-behavior:contain}
 #district.left {left:7%}
 #district.right {right:7%}
@@ -106,7 +132,7 @@
 #stage:has(#atlas:not([hidden])) #hint {left:18%; right:18%; font-size:clamp(12px,min(1.43vw,2.54dvh),32px)}
 @media(max-width:1000px),(max-height:550px) {
   #atlas {font-size:clamp(11px,min(1.48vw,3.14dvh),15px)}
-  #atlas #district {width:38%; padding:.75em 1em; top:54%; max-height:82%; min-width:0}
+  #atlas #district {width:38%; padding:.75em 1em; top:11.5%; max-height:82%; min-width:0}
   #district.left {left:3%}
   #district.right {right:3%}
   #atlas .entry {padding:.28em .34em}
@@ -117,15 +143,17 @@
   #atlas #choices {margin-bottom:.4em}
   #atlas #saying {max-width:23%}
   #atlas #stop {bottom:19%}
-  #atlas #wet {bottom:24%}
   #atlas #outside {position:sticky; float:right; margin:-.45em -.45em -1.35em 0; top:0; z-index:1; background:#f8e6ba; border-radius:50%}
-  #compass {width:19%}
+  #compass {width:clamp(120px,19%,34dvh)}
   #purse {padding:.46em .25em}
   #purse>span {padding:0 .73em}
   #purse span span {display:none}
   #atlas button.seal {padding:.6em}
   #atlas #controls button {padding:.34em .5em}
-  #stage:has(#atlas:not([hidden])) #hint {left:20%;right:21%}
+  #stage:has(#atlas:not([hidden])) #hint {left:20%;right:max(21%,calc(120px + 2%))}
+}
+@media (orientation:landscape) and (max-height:330px) {
+  #atlas #wet {right:calc(100% + .65em); bottom:calc(100% - 1em)}
 }
 @media (max-aspect-ratio:3/2) and (min-width:701px) {
   #atlas:not(.inside) #purse {top:-8%; left:50%; transform:translateX(-50%)}
@@ -141,7 +169,80 @@
   #atlas #purse,#atlas:not(.inside) #purse {top:-3.9em; left:50%; transform:translateX(-50%)}
   #purse span span {display:block}
   #atlas #controls,#atlas #compass {bottom:calc(100% + 5em)}
-  #atlas #compass {width:40%}
-  #atlas #wet {bottom:calc(100% + 9em); right:auto; left:var(--edge)}
+  #atlas #compass {width:clamp(120px,40%,21dvh)}
+  #atlas #wet {right:calc(100% + .65em); bottom:4em}
+  #stage:has(#atlas:not([hidden])) #hint {left:9%;right:9%}
 }
-@media(prefers-reduced-motion:reduce) {#atlas .lot.added i {animation:none}}
+/* ---- The interface pass of 20 December 2026 (docs/pc/ui-review-2026-12-20.md) ---- */
+/* Tips: what a control is, its key, and a line on what it does. */
+#tip {position:absolute; z-index:4; pointer-events:none; max-width:min(22em,60%); padding:.5em .75em .55em;
+  font:clamp(12px,min(1vw,1.85dvh),17px)/1.3 Georgia,"Times New Roman",serif; color:#fff2d1;
+  background:linear-gradient(#244643f7,#132b2bf7); border:1px solid #efd096; outline:1px solid #4d381f; border-radius:.3em;
+  box-shadow:0 6px 18px #1d120780,inset 0 0 0 2px #263835}
+#tip b {font-weight:bold; font-variant:small-caps; letter-spacing:.03em; font-size:1.08em}
+#tip kbd {margin-left:.55em; padding:0 .38em; border:1px solid #d4a963; border-bottom-width:2px; border-radius:.22em;
+  font:bold .85em/1.35 system-ui,sans-serif; color:#ffe3a6; background:#0f2523}
+#tip small {display:block; font-style:italic; color:#e7cf9c; margin-top:.05em}
+#tip p {margin:.28em 0 0; color:#f1e4c4}
+#tip p.hint {font-style:italic; color:#d9c08e; font-size:.92em}
+#tip .costs {margin-top:.32em}
+/* Goods drawn as themselves. */
+#atlas .costs, #tip .costs {display:inline-flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.15em .6em; vertical-align:middle}
+#atlas .cost, #tip .cost {display:inline-flex; align-items:center; gap:.2em; white-space:nowrap}
+#atlas .cost svg, #tip .cost svg {width:1.15em; height:1.15em}
+#atlas .paper .cost svg {color:#8b5a2b}
+#tip .cost svg {color:#eec682}
+#atlas .paper .cost.short, #atlas .paper .cost.short svg {color:#b1341a}
+#atlas .paper .cost.short b {text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px}
+#atlas button.seal .cost svg {color:#f1d197}
+#atlas button.seal .cost.short, #atlas button.seal .cost.short svg {color:#ffb39b}
+#atlas #detail button .costs {justify-content:flex-end}
+#atlas .later {opacity:.62}
+/* The purse: goods coming aboard rise out of it in green, goods spent fall away in red, and a lack flashes. */
+#atlas #purse .good {position:relative; border-radius:.2em; pointer-events:auto}     /* so that a mouse resting on it is given its tip */
+#stage.busy #atlas #purse .good {pointer-events:none}
+#atlas #purse .delta {position:absolute; left:50%; top:.1em; font:bold 1.1em/1 Georgia,serif; font-style:normal; pointer-events:none;
+  animation:float-off 1.5s ease-out forwards; text-shadow:0 1px 2px #000a}
+#atlas #purse .delta.gain {color:#9fe6a0}
+#atlas #purse .delta.spend {color:#ffad8f}
+@keyframes float-off {0% {opacity:0; transform:translate(-50%,.2em)} 15% {opacity:1} 100% {opacity:0; transform:translate(-50%,2.4em)}}
+#atlas #purse .good.bump b {animation:bump .5s ease-out}
+@keyframes bump {35% {transform:scale(1.32); color:#ffe9b0}}
+#atlas #purse .good.lack {animation:lack 1s ease-out}
+@keyframes lack {0%,55% {background:#a2311d; box-shadow:0 0 0 2px #ffb18f; color:#fff} 100% {background:transparent; box-shadow:none}}
+#atlas .short.nudge {animation:nudge .4s ease-in-out}
+@keyframes nudge {20%,60% {transform:translateX(-4px)} 40%,80% {transform:translateX(4px)}}
+/* What cannot be afforded is still pressable (it says what is missing), and looks it. */
+#atlas button.cant {opacity:.78; filter:saturate(.55)}
+#atlas button.seal.cant {background:linear-gradient(#41544e,#2b3a37)}
+/* The stop's card: on the far side from the city when the city is on the near side; small on the way. */
+#atlas #stop.moving #outlook {display:none}
+#atlas #stop.moving h2 {margin-bottom:.1em}
+#atlas #stop.moving #load {margin:.3em 0 .45em}
+#atlas #collect.status, #atlas #collect.status:disabled {background:none; box-shadow:none; color:#6d4a2c; font-style:italic;
+  font-weight:normal; padding:.25em .4em; opacity:1; cursor:default}
+#atlas #collect.beckon {animation:beckon 1.5s ease-in-out infinite}
+@keyframes beckon {50% {box-shadow:inset 0 0 0 1px #132825,inset 0 0 0 3px #f6cd78,0 0 0 4px #ffd98a,0 0 18px 4px #ffcf6e}}
+#atlas #stop.fresh {animation:settle .4s ease-out}
+@keyframes settle {from {transform:translateY(8px); opacity:.55} to {transform:none; opacity:1}}
+@media (orientation: landscape), (min-width:701px) {
+  #stage #atlas #stop.east {left:auto; right:calc(max(.3%, env(safe-area-inset-right)) + clamp(38px, 3.6vw, 56px) + 5px); bottom:21%}
+}
+@media (orientation: landscape) and (max-width:1000px), (orientation: landscape) and (max-height:550px) { #stage #atlas #stop.east {bottom:27%} }
+#atlas #purse .good b {display:inline-block}
+/* A site the city can afford to build on now. */
+#atlas .lot.ready:not(.built) b {animation:ready 2.2s ease-in-out infinite}
+@keyframes ready {50% {box-shadow:0 0 0 3px #ffe3a2,0 0 14px 4px #ffd27a; background:#fff1c8}}
+#atlas .entry.ready em {color:#2f6a4e; font-weight:bold}
+/* The town's line of the teaching, at the foot of the town's panel (below everything, so that its coming
+   and going never moves a row that the pointer is aiming at). */
+#atlas #lesson-tip {margin:.8em 0 0; padding:.45em .7em; border:1px dashed #a77940; border-radius:.3em;
+  background:#fff6dc; color:#5a3a1f; font-style:italic; text-align:center}
+/* The speed button says when time runs fast. */
+#atlas #controls #pace.fast {color:#ffd98a; text-shadow:0 0 6px #ffcf6e99}
+/* ?stats keeps clear of the Town and speed buttons. */
+#stage:has(#atlas:not([hidden])) #stats {bottom:calc(2.9% + 3.4em + 10px)}
+@media(prefers-reduced-motion:reduce) {
+  #atlas .lot i, #atlas #purse .delta, #atlas #purse .good, #atlas #purse .good b, #atlas #collect.beckon,
+  #atlas #stop.fresh, #atlas .lot.ready b, #atlas .short.nudge {animation:none}
+}

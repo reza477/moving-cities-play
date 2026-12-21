@@ -164,3 +164,121 @@
   #harbour #depart { font-size:19px }
 }
 @media(prefers-reduced-motion: reduce) { #harbour * { transition:none !important } }
+
+/* ---- The title page moves (the PC, 21 December 2026; asked for in these words: "have the menu be animated").
+   The painting is never redrawn: it drifts as a whole, slowly, and what moves over it is light and air, made
+   in code as the game's other effects are: the sun's glow breathing, high cloud going over, birds crossing,
+   motes in the light, glints on the river. The cards rise into place, each city stirs in its frame (the
+   crawlers trundle, the airships ride the air, the kaiju breathe), the dial behind each turns, and the way in
+   gleams. Setting out, the page falls away into the valley. harbour.js makes the scenery and plays the
+   comings and goings. Everything moves only by transform and opacity, so that it stays smooth while the game
+   loads behind it; and nothing moves for a player who has asked for less motion. */
+#harbour.scened::before { display:none }    /* the painting and its tint are in .scenery, the tint under the light */
+#harbour .scenery .tint { inset:0; background:linear-gradient(180deg, #ffedc52e, #f8dc9b0f 40%, #162e324a 82%, #0c2529a1) }
+#harbour .scenery {
+  position:fixed; z-index:-2; pointer-events:none; isolation:isolate;
+  background:url("ford.png") 0 0 / 100% 100% no-repeat #f4dcad;
+  transform-origin:56% 64%; animation:harbour-drift 48s ease-in-out infinite alternate; will-change:transform;
+}
+@keyframes harbour-drift { from { transform:scale(1.035) translate(0,0) } to { transform:scale(1.075) translate(-.9%,.5%) } }
+#harbour .scenery > * { position:absolute; pointer-events:none }
+#harbour .sun {
+  left:57%; top:19%; width:50%; aspect-ratio:1.7; translate:-50% -50%; border-radius:50%; mix-blend-mode:screen;
+  background:radial-gradient(closest-side, #fff6d4b8, #ffdf9a5c 46%, transparent 76%);
+  animation:harbour-sun 9s ease-in-out infinite alternate;
+}
+@keyframes harbour-sun { from { opacity:.42; scale:.95 } to { opacity:.85; scale:1.05 } }
+#harbour .cloud {
+  left:0; top:var(--y); width:var(--w); aspect-ratio:3.4; opacity:var(--o);
+  background:
+    radial-gradient(closest-side at 28% 62%, #fff6e4, #fff6e400),
+    radial-gradient(closest-side at 50% 42%, #fffaf0, #fffaf000),
+    radial-gradient(closest-side at 72% 60%, #ffefd6, #ffefd600),
+    radial-gradient(closest-side at 50% 72%, #fde6c4, #fde6c400);
+  animation:harbour-cloud var(--t) linear var(--d) infinite;
+}
+@keyframes harbour-cloud { from { translate:-45vw 0 } to { translate:115vw -1.5vh } }
+#harbour .bird { left:0; top:var(--y); width:var(--s); animation:harbour-fly var(--t) linear var(--d) infinite }
+#harbour .bird svg { display:block; width:100%; fill:#3b2a1d; opacity:.78; animation:harbour-bob 2.6s ease-in-out infinite alternate }
+#harbour .bird .wing { transform-box:view-box; transform-origin:20px 9px; animation:harbour-flap var(--f) ease-in-out infinite alternate }
+@keyframes harbour-fly { from { translate:-6vw 0 } to { translate:108vw var(--rise) } }
+@keyframes harbour-bob { from { translate:0 -.4vh } to { translate:0 .5vh } }
+@keyframes harbour-flap { from { scale:1 1 } to { scale:1 -.5 } }
+#harbour .mote {
+  left:var(--x); top:var(--y); width:var(--s); aspect-ratio:1; border-radius:50%; opacity:0;
+  background:radial-gradient(closest-side, #fffbe6, #ffe7a8aa 45%, #ffe7a800);
+  animation:harbour-mote var(--t) ease-in-out var(--d) infinite;
+}
+@keyframes harbour-mote {
+  0% { opacity:0; translate:0 0 } 18% { opacity:.95 } 75% { opacity:.55 } 100% { opacity:0; translate:var(--dx) -8vh }
+}
+#harbour .glint {
+  left:var(--x); top:var(--y); width:var(--s); aspect-ratio:2.4; translate:-50% -50%; opacity:0;
+  background:radial-gradient(closest-side, #ffffff, #f4fdffd0 34%, #f4fdff00);
+  animation:harbour-glint var(--t) ease-in-out var(--d) infinite;
+}
+#harbour .glint.star {
+  aspect-ratio:1;
+  background:
+    linear-gradient(90deg, #fff0 46%, #fffffff0 50%, #fff0 54%), linear-gradient(0deg, #fff0 46%, #fffffff0 50%, #fff0 54%),
+    radial-gradient(closest-side, #ffffff, #f4fdff90 24%, #f4fdff00 60%);
+  animation-name:harbour-star;
+}
+@keyframes harbour-glint { 0%, 44%, 100% { opacity:0; scale:.3 } 70% { opacity:1; scale:1 } }
+@keyframes harbour-star { 0%, 50%, 100% { opacity:0; scale:.2; rotate:0deg } 74% { opacity:1; scale:1; rotate:25deg } }
+
+/* the title and the cards come in, one after another, each time the page opens */
+#harbour.enter .folio h1 { animation:harbour-title 1.15s cubic-bezier(.2,.75,.2,1) backwards }
+@keyframes harbour-title { from { opacity:0; scale:1.07; translate:0 -.2em; filter:blur(3px) } }
+#harbour.enter .folio header p { animation:harbour-fade .9s .5s ease-out backwards }
+@keyframes harbour-fade { from { opacity:0 } }
+#harbour.enter .family { animation:harbour-card .85s cubic-bezier(.2,.9,.25,1.12) backwards }
+#harbour.enter .family:nth-child(1) { animation-delay:.6s }
+#harbour.enter .family:nth-child(2) { animation-delay:.74s }
+#harbour.enter .family:nth-child(3) { animation-delay:.88s }
+@keyframes harbour-card { from { opacity:0; translate:0 2.4em; scale:.95 } }
+#harbour.enter .folio footer { animation:harbour-rise .8s 1.15s ease-out backwards }
+@keyframes harbour-rise { from { opacity:0; translate:0 1em } }
+
+/* each city stirs in its frame */
+.rail .image { animation:harbour-trundle 2.9s ease-in-out infinite }
+@keyframes harbour-trundle {
+  0%, 100% { translate:0 0; rotate:0deg } 22% { translate:.6px -1.2px; rotate:-.45deg }
+  50% { translate:-.4px 0; rotate:.2deg } 74% { translate:.3px -1px; rotate:.45deg }
+}
+.air .image { animation:harbour-ride 4.6s ease-in-out infinite alternate }
+@keyframes harbour-ride { from { translate:0 calc(.5 * var(--unit)); rotate:-1.1deg } to { translate:0 calc(-.6 * var(--unit)); rotate:1deg } }
+.air .painting::after { animation:harbour-shadow 4.6s ease-in-out infinite alternate }
+@keyframes harbour-shadow { from { scale:1.06; opacity:1 } to { scale:.86; opacity:.62 } }
+.wild .image { transform-origin:50% 92%; animation:harbour-breathe 3.8s ease-in-out infinite }
+@keyframes harbour-breathe {
+  0%, 100% { transform:scale(1,1); rotate:0deg } 45% { transform:scale(1.006,1.016); rotate:-.35deg } 70% { transform:scale(1.002,1.008); rotate:.2deg }
+}
+.painting::before { animation:harbour-dial 120s linear infinite }
+.picked .painting::before { animation-duration:45s }
+@keyframes harbour-dial { to { rotate:360deg } }
+.picked .crest { animation:harbour-crest 2.8s ease-in-out infinite }
+@keyframes harbour-crest { 50% { box-shadow:inset 0 0 0 2px #ffd983, 0 2px 2px #4224125e, 0 0 10px 2px #ffd98399 } }
+
+/* the way in gleams, now and then */
+#harbour #depart { position:relative; overflow:hidden; isolation:isolate }
+#harbour #depart::after {
+  content:""; position:absolute; top:-30%; bottom:-30%; left:0; width:28%; z-index:-1; pointer-events:none;
+  background:linear-gradient(90deg, #fff6d800, #fff6d840 45%, #fffbe866 50%, #fff6d840 55%, #fff6d800);
+  transform:skewX(-20deg); translate:-140% 0; animation:harbour-gleam 6s 2.2s ease-in-out infinite;
+}
+@keyframes harbour-gleam { 0% { translate:-140% 0 } 28%, 100% { translate:480% 0 } }
+
+/* setting out: the cards fall away and the view goes down into the valley */
+#harbour.leaving { pointer-events:none; animation:harbour-out .62s ease-in forwards }
+#harbour.leaving .folio { animation:harbour-fold .5s ease-in forwards }
+#harbour.leaving .scenery { animation:harbour-dive .62s ease-in forwards }
+@keyframes harbour-out { 60% { opacity:1 } to { opacity:0 } }
+@keyframes harbour-fold { to { opacity:0; translate:0 1.6em; scale:.97 } }
+@keyframes harbour-dive { from { transform:scale(1.055) } to { transform:scale(1.24) translate(-.5%,3.5%) } }
+
+@media (prefers-reduced-motion: reduce) {
+  #harbour .scenery, #harbour .scenery *, #harbour .image, #harbour .painting::before, #harbour .painting::after,
+  #harbour .crest, #harbour #depart::after, #harbour.enter *, #harbour.leaving, #harbour.leaving * { animation:none !important }
+  #harbour .scenery > :not(.sun):not(.tint) { display:none }
+}

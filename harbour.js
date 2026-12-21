@@ -80,8 +80,76 @@ var harbour = (function () {
     spec.models.forEach(function (m, j) { if (remembered === m[0]) choose(i, j, false); });
   });
 
-  function cover(open) {
-    root.hidden = !open;
+  // ---- The title page moves (the PC, 21 December 2026; harbour.css has what moves and why). The painting
+  // is laid in a box of its own exactly where "cover" would put it, so that what moves over it (the sun's glow,
+  // cloud, birds, motes in the light, glints on the river) can be placed on the painting itself, in its own
+  // hundredths, and drift with it. Nothing is made for a player who has asked for less motion.
+  var still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var scenery = document.createElement('div');
+  scenery.className = 'scenery';
+  scenery.setAttribute('aria-hidden', 'true');
+  root.insertBefore(scenery, root.firstChild);
+  root.classList.add('scened');
+  function placeScenery() {
+    var W = 1672, H = 941, vw = window.innerWidth, vh = window.innerHeight;     // ford.png
+    var k = Math.max(vw / W, vh / H), w = W * k, h = H * k;
+    scenery.style.width = w + 'px';
+    scenery.style.height = h + 'px';
+    scenery.style.left = (vw - w) / 2 + 'px';
+    scenery.style.top = (vh - h) / 2 + 'px';
+  }
+  placeScenery();
+  window.addEventListener('resize', placeScenery);
+  (function makeScenery() {
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function add(cls, vars, html) {
+      var el = document.createElement('i');
+      el.className = cls;
+      for (var k in vars) el.style.setProperty('--' + k, vars[k]);
+      if (html) el.innerHTML = html;
+      scenery.appendChild(el);
+    }
+    add('sun', {});
+    if (still) { add('tint', {}); return; }
+    var i;
+    for (i = 0; i < 4; i++)
+      add('cloud', { y: rnd(1, 19) + '%', w: rnd(22, 38) + '%', o: rnd(0.22, 0.42).toFixed(2),
+                     t: rnd(95, 150).toFixed(0) + 's', d: -rnd(0, 140).toFixed(0) + 's' });
+    var wing = '<svg viewBox="0 0 40 16"><path class="wing" d="M20 9Q12 1 1.5 5Q12 3.6 20 11Z"/>' +
+               '<path class="wing" d="M20 9Q28 1 38.5 5Q28 3.6 20 11Z"/></svg>';
+    for (i = 0; i < 3; i++)
+      add('bird', { y: rnd(9, 27) + '%', s: rnd(1.1, 1.8).toFixed(2) + '%', t: rnd(24, 38).toFixed(0) + 's',
+                    d: -(i * 11 + rnd(0, 6)).toFixed(0) + 's', f: rnd(0.38, 0.55).toFixed(2) + 's', rise: -rnd(2, 9).toFixed(1) + 'vh' }, wing);
+    add('tint', {});                    // the page's darker foot, over the land and the sky, under what shines
+    for (i = 0; i < 16; i++)
+      add('mote', { x: rnd(14, 86) + '%', y: rnd(42, 90) + '%', s: rnd(0.25, 0.55).toFixed(2) + '%',
+                    t: rnd(8, 14).toFixed(1) + 's', d: -rnd(0, 14).toFixed(1) + 's', dx: rnd(-3, 3).toFixed(1) + 'vw' });
+    // where the river catches the light, in the painting's own hundredths: the stream in front, by the bridge,
+    // and far off
+    [[50, 80], [53, 84], [56, 88], [59, 86], [61, 90], [63, 87], [65, 92], [67, 89], [58, 94], [62, 96], [55, 91],
+     [64, 83], [60, 79], [66, 96], [69, 78], [71, 85], [73, 90], [68, 94], [45, 84], [47, 88], [49, 93],
+     [58, 74], [62, 73], [67, 72], [70, 74], [48, 57], [51, 55], [53, 60]].forEach(function (p, n) {
+      var far = p[1] < 65, star = !far && n % 3 === 0;
+      add('glint' + (star ? ' star' : ''), { x: (p[0] + rnd(-0.6, 0.6)).toFixed(1) + '%', y: (p[1] + rnd(-0.5, 0.5)).toFixed(1) + '%',
+                     s: (far ? rnd(0.6, 0.9) : star ? rnd(1.1, 1.7) : rnd(1.3, 2.4)).toFixed(2) + '%', t: rnd(2, 3.6).toFixed(1) + 's', d: -rnd(0, 4).toFixed(1) + 's' });
+    });
+  }());
+  var leaving = false, leavingTimer = 0;
+
+  // open: the title page is shown (and comes in); else it is put away, falling into the valley when the player
+  // sets out (fall), at once otherwise.
+  function cover(open, fall) {
+    clearTimeout(leavingTimer);
+    if (!open && fall && !root.hidden && !still) {
+      leaving = true;
+      root.classList.add('leaving');
+      leavingTimer = setTimeout(function () { leaving = false; root.classList.remove('leaving'); root.hidden = true; }, 640);
+    } else {
+      leaving = false;
+      root.classList.remove('leaving');
+      root.hidden = !open;
+    }
+    if (open) { root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter'); }
     document.body.classList.toggle('choosing', open);
     map.inert = open;
     map.setAttribute('aria-hidden', String(open));
@@ -106,7 +174,7 @@ var harbour = (function () {
   }
 
   function begin() {
-    if (failed || root.hidden) return;
+    if (failed || root.hidden || leaving) return;
     if (!loaded) {
       waiting = true;
       label.textContent = 'Opening the valley…';
@@ -128,14 +196,14 @@ var harbour = (function () {
     current = chosen;
     order('begin:' + chosen);
     store('hull', current);
-    cover(false);
+    cover(false, true);
     guidePlayer();
   }
 
   function resume() {
-    if (root.hidden || !current) return;
+    if (root.hidden || leaving || !current) return;
     order('resume');
-    cover(false);
+    cover(false, true);
   }
 
   change.addEventListener('click', function () {
@@ -146,7 +214,7 @@ var harbour = (function () {
   play.addEventListener('click', begin);
   back.addEventListener('click', resume);
   document.addEventListener('keydown', function (e) {
-    if (root.hidden || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (root.hidden || leaving || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key === 'Escape') { resume(); return; }
     var index = options.findIndex(function (family, i) { return family.models[shown[i]][0] === chosen; });
     var direction = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;

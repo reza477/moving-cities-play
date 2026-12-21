@@ -1,0 +1,49 @@
+/* The words of the hunt and of a fight (20 December 2026): a banner at the top of the map, and a number where
+   each blow lands. They are drawn over the map and take no clicks. hunt.js puts them there, on the game's word. */
+#hunt {
+  position:absolute; inset:0; pointer-events:none; z-index:3; overflow:hidden; color:#fff2d1;
+  font:clamp(13px,min(1.12vw,2dvh),21px)/1.25 Georgia,"Times New Roman",serif;
+  user-select:none; -webkit-user-select:none; font-variant-numeric:tabular-nums;
+}
+#hunt [hidden], .choosing #hunt {display:none}
+#hunt-banner {
+  position:absolute; left:50%; top:13%; transform:translateX(-50%); box-sizing:border-box;
+  min-width:min(22em,70%); max-width:min(34em,86%); padding:.55em 1.6em .7em; text-align:center;
+  background:linear-gradient(#234340f5,#132b2bf0); border:1px solid #efd096; outline:1px solid #4d381f; border-radius:.36em;
+  box-shadow:0 5px 18px #21160950, inset 0 0 0 3px #263835, inset 0 0 0 4px #d4a96370;
+  animation:hunt-in .35s cubic-bezier(.2,1.5,.4,1) both;
+}
+#hunt-banner small {display:block; font-variant:small-caps; letter-spacing:.22em; color:#eec682; font-size:.9em}
+#hunt-banner b {display:block; font-size:1.7em; font-weight:normal; font-style:italic; line-height:1.15; margin:.05em 0 .1em}
+#hunt-banner span {display:block; color:#f1e4c4; font-size:.95em}
+#hunt-banner span i {font-style:normal; color:#9fe6a0; white-space:nowrap}
+#hunt-banner span i + i {margin-left:.8em}
+/* The warning: it comes down on the map like a stamp, in red, and beats three times. */
+#hunt-banner.warn {
+  background:linear-gradient(#5e1b12f5,#33100cf2); border-color:#ffc9a0; outline-color:#2a0c08;
+  box-shadow:0 5px 18px #21160950, inset 0 0 0 3px #4a1610, inset 0 0 0 4px #ffb08a70;
+  animation:hunt-slam .42s cubic-bezier(.2,1.6,.4,1) both, hunt-beat .62s .42s ease-in-out 3;
+}
+#hunt-banner.warn small {color:#ffd2a8; font-size:1.05em; letter-spacing:.32em}
+#hunt-banner.warn b {font-size:2.1em}
+#hunt-banner.won {border-color:#ffe6a8}
+#hunt-banner.leaving {animation:hunt-out .4s ease-in both}
+@keyframes hunt-in {from {opacity:0; transform:translate(-50%,-.8em)} to {opacity:1; transform:translate(-50%,0)}}
+@keyframes hunt-slam {0% {opacity:0; transform:translate(-50%,0) scale(2.3)} 60% {opacity:1} 100% {opacity:1; transform:translate(-50%,0) scale(1)}}
+@keyframes hunt-beat {50% {box-shadow:0 0 0 .5em #e8502e55, 0 5px 18px #21160950, inset 0 0 0 3px #4a1610, inset 0 0 0 4px #ffb08a70}}
+@keyframes hunt-out {to {opacity:0; transform:translate(-50%,-.6em)}}
+/* What a blow took, where it landed. */
+.hunt-hit {
+  position:absolute; transform:translate(-50%,-50%); font:bold 1.9em/1 Georgia,serif; font-style:normal; color:#fff4d8; white-space:nowrap;
+  text-shadow:0 0 2px #5a1208, 0 0 4px #5a1208, 0 2px 0 #5a1208, 0 0 12px #e8502e; animation:hunt-hit 1s ease-out both;
+}
+.hunt-hit.small {font-size:1.25em; color:#ffd9c0}
+@keyframes hunt-hit {
+  0% {opacity:0; transform:translate(-50%,-30%) scale(2.2)}
+  12% {opacity:1; transform:translate(-50%,-50%) scale(1)}
+  70% {opacity:1}
+  100% {opacity:0; transform:translate(-50%,-190%) scale(.9)}
+}
+@media (prefers-reduced-motion: reduce) {
+  #hunt-banner, #hunt-banner.warn, .hunt-hit {animation-duration:.01s}
+}

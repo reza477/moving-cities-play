@@ -27,6 +27,7 @@
      between two dark bands. Cities keep their size. A window narrower than 16:9 is as before. */
   #stage.wide { width: 100vw; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; background: #19282a; }
+  #stage.sliding canvas { cursor: grabbing !important; }       /* a closed hand while the map is being dragged */
   #wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; transition: opacity .6s; }
   #wait b { display: block; font-size: clamp(22px, 3.2vw, 40px); font-weight: normal; font-style: italic; letter-spacing: .01em; }
   #wait small { display: block; margin-top: .5em; letter-spacing: .16em; font-size: 11px; color: #d4bb89; font-family: system-ui, sans-serif; }
@@ -50,6 +51,16 @@
   .arrow { top: 50%; width: clamp(38px, 3.6vw, 56px); height: clamp(58px, 6.4vw, 96px); margin-top: calc(clamp(58px, 6.4vw, 96px) / -2); }
   .arrow.west { left: max(0.3%, env(safe-area-inset-left)); }
   .arrow.east { right: max(0.3%, env(safe-area-inset-right)); }
+  #stage { --arrow-height: clamp(34px, 3.4vw, 52px); }
+  .arrow.north, .arrow.south { left: 50%; top: auto; margin: 0; transform: translateX(-50%);
+    width: clamp(58px, 6.4vw, 96px); height: var(--arrow-height); }
+  .arrow.north { top: max(.25%, env(safe-area-inset-top)); }
+  .arrow.south { bottom: max(.25%, env(safe-area-inset-bottom)); }
+  #stage #hint { bottom: calc(var(--arrow-height) + max(.65%, env(safe-area-inset-bottom))); }
+  /* A tall supply card can reach the west arrow. On upright phones the card sits below the map. */
+  @media (orientation: landscape), (min-width:701px) {
+    #stage #atlas #stop { left: calc(max(.3%, env(safe-area-inset-left)) + clamp(38px, 3.6vw, 56px) + 5px); }
+  }
   .round { top: max(1.8%, env(safe-area-inset-top)); width: clamp(36px, 2.9vw, 46px); height: clamp(36px, 2.9vw, 46px); }
   .round.help { right: max(1%, env(safe-area-inset-right)); }
   .round.speaker { right: calc(max(1%, env(safe-area-inset-right)) + clamp(36px, 2.9vw, 46px) + 0.5vw); }
@@ -63,6 +74,10 @@
 </style>
 <link rel="stylesheet" href="harbour.css">
 <link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="hunt.css">
+<link rel="stylesheet" href="siege.css">
+<link rel="stylesheet" href="weather.css">
+<link rel="stylesheet" href="helm.css">
 </head>
 <body>
 <div id="stage">
@@ -76,19 +91,31 @@
     </div>
   </div>
   <div id="hint" role="status"></div>
-  <button id="go-west" class="mark arrow west" type="button" tabindex="-1" aria-label="Slide the map to the west">
+  <button id="go-west" class="mark arrow west" type="button" tabindex="-1" aria-label="Slide the map to the west" data-tip="Look west|← or A|Hold it down to keep the map moving.">
     <svg viewBox="0 0 40 68" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <path d="M27 12 L11 34 L27 56" stroke="#faf0d6" stroke-width="9" stroke-opacity=".85"/>
       <path d="M27 12 L11 34 L27 56" stroke="#3a281c" stroke-width="4.2"/>
     </svg>
   </button>
-  <button id="go-east" class="mark arrow east" type="button" tabindex="-1" aria-label="Slide the map to the east">
+  <button id="go-east" class="mark arrow east" type="button" tabindex="-1" aria-label="Slide the map to the east" data-tip="Look east|→ or D|Hold it down to keep the map moving.">
     <svg viewBox="0 0 40 68" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <path d="M13 12 L29 34 L13 56" stroke="#faf0d6" stroke-width="9" stroke-opacity=".85"/>
       <path d="M13 12 L29 34 L13 56" stroke="#3a281c" stroke-width="4.2"/>
     </svg>
   </button>
-  <button id="mark-sound" class="mark round speaker" type="button" tabindex="-1" aria-label="Sound: on">
+  <button id="go-north" class="mark arrow north" type="button" tabindex="-1" aria-label="Move the view north" data-tip="Look north|↑ or W|Hold it down to keep the map moving.">
+    <svg viewBox="0 0 68 40" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 27 L34 11 L56 27" stroke="#faf0d6" stroke-width="9" stroke-opacity=".85"/>
+      <path d="M12 27 L34 11 L56 27" stroke="#3a281c" stroke-width="4.2"/>
+    </svg>
+  </button>
+  <button id="go-south" class="mark arrow south" type="button" tabindex="-1" aria-label="Move the view south" data-tip="Look south|↓ or S|Hold it down to keep the map moving.">
+    <svg viewBox="0 0 68 40" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 13 L34 29 L56 13" stroke="#faf0d6" stroke-width="9" stroke-opacity=".85"/>
+      <path d="M12 13 L34 29 L56 13" stroke="#3a281c" stroke-width="4.2"/>
+    </svg>
+  </button>
+  <button id="mark-sound" class="mark round speaker" type="button" tabindex="-1" aria-label="Sound: on" data-tip="Sound|M|Switch the sound on or off.">
     <svg viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r="16" fill="#f7ecd2" fill-opacity=".93" stroke="#3a281c" stroke-width="1.6"/>
       <polygon points="11.5,17 15.5,17 20.5,12.5 20.5,27.5 15.5,23 11.5,23" fill="#3a281c"/>
@@ -98,13 +125,13 @@
       <path class="mute" d="M24 16.5 L30 23.5 M30 16.5 L24 23.5" fill="none" stroke="#3a281c" stroke-width="1.8" stroke-linecap="round"/>
     </svg>
   </button>
-  <button id="mark-help" class="mark round help" type="button" tabindex="-1" aria-label="Show the hints again">
+  <button id="mark-help" class="mark round help" type="button" tabindex="-1" aria-label="Show the hints again" data-tip="First steps||Show the teaching lines again from the start.">
     <svg viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r="16" fill="#f7ecd2" fill-opacity=".93" stroke="#3a281c" stroke-width="1.6"/>
       <text x="20" y="27.2" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="21" fill="#3a281c">?</text>
     </svg>
   </button>
-  <button id="mark-city" class="mark round" type="button" aria-label="Change city" title="Change city" hidden>
+  <button id="mark-city" class="mark round" type="button" aria-label="Change city" data-tip="Change city||Back to the harbour: choose another city, or resume this journey." hidden>
     <svg viewBox="0 0 40 40" aria-hidden="true" stroke="#3a281c" stroke-width="1.6">
       <circle cx="20" cy="20" r="16" fill="#f7ecd2" fill-opacity=".93"/>
       <path fill="#493120" d="M11 28V15h3v3h3v-3h2v4h2v-4h2v3h3v-3h3v13h-6v-4a3 3 0 0 0-6 0v4Z" stroke="none"/>
@@ -137,8 +164,13 @@
 <script src="plots.js"></script>
 <script src="stores.js"></script>
 <script src="atlas.js"></script>
+<script src="hunt.js"></script>
+<script src="siege.js"></script>
+<script src="siege-view.js"></script>
+<script src="weather.js"></script>
+<script src="helm.js"></script>
 <script src="harbour.js"></script>
-<script src="Build/4ae4e62fe5f5d7790d4696ffb422261e.loader.js"></script>
+<script src="Build/4ecf11c622982a487348e5918edde639.loader.js"></script>
 <script>
   // Address options:  ?dpr=1 draws at one pixel per CSS pixel (lighter on a phone or a 4K screen); the default
   // follows the screen up to 2.  ?stats shows frame times in the corner.  ?bench tours the valley and reports.
@@ -169,6 +201,8 @@
 
   // An order to the game (the list is above Command in ValleyStage.cs). Before the game is ready it goes nowhere.
   function order(text) {
+    // the sound wants to know which city is being played, for what is heard inside its town
+    if (text.indexOf('begin:') === 0) { soundCity = text.slice(6); if (instruments) instruments.city(soundCity); }
     try { if (window.unityInstance) window.unityInstance.SendMessage('Valley', 'Command', text); } catch (e) { mishap('order ' + text + ': ' + e); }
   }
 
@@ -178,34 +212,51 @@
   // already done what it asks. The game says what the player does (UI/Guide.cs); the lines are here.
   var hint = document.querySelector('#hint');
   var west = document.querySelector('#go-west'), east = document.querySelector('#go-east');
+  var north = document.querySelector('#go-north'), south = document.querySelector('#go-south');
   var help = document.querySelector('#mark-help'), speaker = document.querySelector('#mark-sound');
   var fingers = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  // With the menu's journey (the town, its buildings and the supplies) the lines also teach the round of the
+  // game: collect at a stop, then build or give orders at home (the interface pass of 20 December 2026).
+  function journey() { return !!(window.valleyAtlas && window.valleyAtlas.active); }
   var LINES = {
     choose: function () { return 'Choose a city.'; },
-    send: function () { return 'Now choose where it should go: open ground, or a gold dot.'; },
-    look: function () { return 'Drag the map in any direction, or tap the small chart.'; },
-    town: function () { return window.valleyAtlas.active ? 'Open your town with the magnifying glass or the Town button.' : 'Double-click a city to look into its town.'; },
-    last: function () { return 'Open a building to put your supplies to work.'; }
+    send: function () { return 'Choose open ground or a gold dot.'; },
+    collect: function () { return 'Arrived. Collect the supplies on the card.'; },
+    look: function () { return 'Drag the map or use the arrows.'; },
+    town: function () { return journey() ? 'Use the lens or Town (T) to look inside.' : (fingers ? 'Double-tap a city to look inside.' : 'Double-click a city to look inside.'); },
+    home: function () { return 'Open your town (T) to spend what you carry.'; },
+    build: function () { return 'Pick a building, then give it an order.'; },
+    last: function () { return journey() ? 'Gather on the road, build at home: that is the journey.' : 'That is all for now: a country to travel in.'; }
   };
+  var TOWN_LINES = { build: 1, last: 1 };           // the lines that belong inside the town, in its panel
   var lesson = { on: false, did: {}, chosen: '', town: false, shows: '', rings: -1, swap: 0, lastFrom: 0, lastTo: 0 };
 
   // Which line should stand on the page at this moment ('' for none).
   function lineNow() {
     if (!lesson.on) return '';
-    var d = lesson.did, id;
+    var d = lesson.did, id, trip = journey();
     if (!d.sent) id = lesson.chosen ? 'send' : 'choose';
+    else if (trip && !d.collected && window.valleyAtlas.canCollect) id = 'collect';
     else if (!d.looked) id = 'look';
     else if (!d.town) id = 'town';
+    else if (trip && !d.built) id = lesson.town ? 'build' : 'home';
     else {
       // everything has been done: a pause, the closing line for a while, and then the lines are finished
       var now = Date.now();
+      if (!lesson.lastFrom) {
+        lesson.lastFrom = now + 2500;
+        lesson.lastTo = lesson.lastFrom + 9000;
+        setTimeout(teach, 2550);
+        setTimeout(teach, 11600);
+      }
       if (now < lesson.lastFrom) return '';
       if (now < lesson.lastTo) return 'last';
       lesson.on = false;
       store('taught', '1');
       return '';
     }
-    return lesson.town ? '' : id;                // nothing is asked of a player who is looking into a town
+    // a player looking into a town is asked only what belongs there
+    return lesson.town === !!TOWN_LINES[id] ? id : '';
   }
 
   function teach() {
@@ -213,6 +264,14 @@
     var rings = id === 'choose' ? 1 : 0;          // while "Choose a city" stands, the game rings every city
     if (rings !== lesson.rings && window.unityInstance) { lesson.rings = rings; order('rings:' + rings); }
     var text = id ? LINES[id]() : '';
+    // On the menu's journey a line for the town stands at the top of the town's panel, where the eye is (the
+    // line at the foot of the map is hidden while a town is open), and the Collect button is pointed out.
+    var inPanel = lesson.town && !!TOWN_LINES[id] && journey();
+    if (window.valleyAtlas && window.valleyAtlas.tip) {
+      window.valleyAtlas.tip(inPanel ? text : '');
+      window.valleyAtlas.beckon(id === 'collect');
+    }
+    if (inPanel) text = '';
     if (text === lesson.shows) return;
     lesson.shows = text;
     clearTimeout(lesson.swap);
@@ -222,18 +281,19 @@
 
   window.addEventListener('inkvalley-tell', function (e) {
     var a = String(e.detail).split(':'), d = lesson.did;
-    if (a[0] === 'ends') { west.classList.toggle('shown', a[1] === '1'); east.classList.toggle('shown', a[2] === '1'); return; }
+    if (a[0] === 'ends') {
+      west.classList.toggle('shown', a[1] === '1');
+      east.classList.toggle('shown', a[2] === '1');
+      north.classList.toggle('shown', a[3] === '1');
+      south.classList.toggle('shown', a[4] === '1');
+      return;
+    }
     if (a[0] === 'over') { canvas.style.cursor = a[1] === '1' ? 'pointer' : ''; return; }
+    if (a[0] === 'drag') { stage.classList.toggle('sliding', a[1] === '1'); return; }
     if (a[0] === 'chosen') lesson.chosen = a[1] || '';
     else if (a[0] === 'sent') d.sent = true;
     else if (a[0] === 'looked') d.looked = true;
     else if (a[0] === 'town') { lesson.town = a[1] === '1'; if (lesson.town) d.town = true; }
-    if (lesson.on && d.sent && d.looked && d.town && !lesson.lastFrom) {
-      lesson.lastFrom = Date.now() + 2500;
-      lesson.lastTo = lesson.lastFrom + 9000;
-      setTimeout(teach, 2550);
-      setTimeout(teach, 11600);
-    }
     teach();
   });
   // A finger where a mouse was expected (a laptop with a touch screen): say "Double-tap" from then on.
@@ -263,15 +323,20 @@
   }
   hold(west, -1);
   hold(east, 1);
+  hold(north, '0:-1');
+  hold(south, '0:1');
   canvas.addEventListener('pointerdown', function () { stage.classList.add('busy'); });
   ['pointerup', 'pointercancel', 'blur'].forEach(function (name) { window.addEventListener(name, function () { stage.classList.remove('busy'); }); });
 
   // ---------------------------------------------------------------------------------------------- sound
   // Agreed on 17 December 2026 (docs/pc/sound.md). The game is the director: every frame it
-  // says how near each sounding thing is to the middle of the view and on which side (Sound/Soundscape.cs).
-  // The instruments are here. Every sound is made by this page out of noise and simple tones: nothing is
-  // downloaded and no recording is used. It is silent until the player's first click or tap (browsers allow
-  // nothing else), the speaker mark switches it off and on, and the choice is remembered.
+  // places river and fire sounds around the player's city and moving sounds in the view (Sound/Soundscape.cs).
+  // The instruments are here. Every sound can be made by this page out of noise and simple tones, and until
+  // 17 December 2026 every one was. Since then recordings are played in their place: a pack of them
+  // (StreamingAssets/Sound, made by tools/make_sounds.py; about 1.3 MB) is fetched after the game has started.
+  // Where the pack has not arrived or will not open, and with ?sound=made on the address, the made sounds
+  // play as before. It is silent until the player's first click or tap (browsers allow nothing else), the
+  // speaker mark switches it off and on, and the choice is remembered.
   //
   // ---- SOUND ENGINE BEGINS (tools/sound-check.mjs reads from this line to the line that says it ends)
 
@@ -279,9 +344,9 @@
   // twice the number is twice as strong. Nobody had heard these when they were written (17 December 2026).
   var MIX = {
     master: 0.9,       // everything
-    river: 0.40,       // the river's rush
-    ford: 0.30,        // the brighter water at the Copper Ford
-    fire: 0.42,        // the forest fire: roar and crackle
+    river: 0.28,       // only beside or over the river
+    ford: 0.20,        // the brighter water on both crossings
+    fire: 0.38,        // crackling at the Long Burn and Last Hearth
     birds: 0.14,       // calls as a flock crosses
     step: 0.26,        // the Kaiju city's footfall
     splash: 0.30,      // feet and treads in the ford
@@ -289,17 +354,27 @@
     clank: 0.16,       // its treads
     burner: 0.24,      // the balloons' burner
     creak: 0.14,       // their ropes
-    fountain: 0.34,    // in a town's window: the fountain,
+    fountain: 0.12,    // quiet water in town only when the city is beside the river
     steps: 0.26,       //   footsteps,
     voices: 0.20,      //   and far-off voices
+    anvil: 0.12,       //   a hammer now and then, where the town has a smithy (recordings only)
     tick: 0.22,        // a choice made
+    page: 0.20,        // a town's window opening: a page turned (recordings only)
+    ui: 0.20,          // the interface's own moments: supplies taken aboard, a building raised, a want (cue)
+    blow: 0.50,        // a blow landing in a fight, and iron ringing under it (20 December 2026; nobody has heard these)
+    horn: 0.30,        // the warning before a fight, and the two notes when a small city is caught
+    roar: 0.36,        // a kaiju's roar
+    beep: 0.30,        // the burrowing city, heard from above
+    dread: 0.14,       // the low held note while a fight is on
     duck: 0.38         // how much of the outdoors is left while a town's window is open
   };
   // The row of numbers the game hands over each frame (the same list is in Sound/Soundscape.cs).
   // Ignore the old wind and foliage slots (6, 7), including when a cached game still sends them.
   var ROW = { river: 0, riverSide: 1, ford: 2, fordSide: 3, fire: 4, fireSide: 5, flock: 8, flockSide: 9,
-              crawl: 10, crawlSide: 11, crawlSpeed: 12, sky: 13, skySide: 14, skyGo: 15, town: 16, rate: 17, count: 18 };
-  var HIT = { footfall: 0, splash: 1, clank: 2, choice: 3 };
+              crawl: 10, crawlSide: 11, crawlSpeed: 12, sky: 13, skySide: 14, skyGo: 15, town: 16, rate: 17, count: 18,
+              fight: 18 };       // (20 December) sent after the eighteen; a game from before then does not send it
+  var HIT = { footfall: 0, splash: 1, clank: 2, choice: 3,
+              horn: 4, impact: 5, clang: 6, roar: 7, caught: 8, beep: 9, burst: 10 };      // the fights (Sound/Soundscape.cs has the same list)
 
   // The sounds that go on and on (water, fire, a rumble, a town square) are made once, as a few
   // seconds each that run into their own beginnings without a seam. This takes a moment of arithmetic, so the
@@ -383,9 +458,9 @@
       var roar = filter(white(n), rate, 'low', 260, 0.7), lap = swell(n, [5, 11, 19, 29], 0.45);
       var hiss = filter(white(n), rate, 'high', 4200, 0.7), breath = swell(n, [4, 9], 0.5), out = new Float32Array(n);
       for (i = 0; i < n; i++) roar[i] *= lap[i];
-      level(roar, 0.05, 0.9);
+      level(roar, 0.022, 0.9);
       for (i = 0; i < n; i++) hiss[i] *= breath[i];
-      level(hiss, 0.012, 0.9);
+      level(hiss, 0.002, 0.9);
       for (i = 0; i < n; i++) out[i] = roar[i] + hiss[i];
       var count = 24 * 8;
       for (var c = 0; c < count; c++) {
@@ -551,7 +626,8 @@
     var held = {};
     function aim(key, setting, value, time) {
       if (!setting || !(value === value)) return;
-      if (held[key] !== undefined && Math.abs(held[key] - value) < 0.003) return;
+      // Always send the last fade to silence, even when the preceding gain was tiny.
+      if (held[key] === value || (value !== 0 && Math.abs(held[key] - value) < 0.003)) return;
       held[key] = value;
       setting.setTargetAtTime(value, ctx.currentTime, time);
     }
@@ -560,22 +636,115 @@
     var fountain = place(indoors), steps = place(indoors), voices = place(indoors);
     var stones = sieve('highpass', 1300, 0.7), engine = null;
     stones.connect(ford.node);
-    // A texture has arrived from the worker: set it going round and round.
+    // The fights (20 December 2026). While one is on, a low held dread: two notes a little apart, so that they
+    // beat, with the octave and the fifth above them, which a small loudspeaker can carry. Begun the first
+    // time it is wanted and left running in silence after.
+    var dread = place(outdoors), dreadOn = false;
+    function beginDread() {
+      if (dreadOn) return;
+      dreadOn = true;
+      var dim = sieve('lowpass', 420, 0.7);
+      dim.connect(dread.node);
+      [[49, 0.9, 'sawtooth'], [49.6, 0.9, 'sawtooth'], [98.4, 0.5, 'triangle'], [147, 0.28, 'triangle']].forEach(function (v) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = v[2]; o.frequency.value = v[0]; g.gain.value = v[1];
+        o.connect(g); g.connect(dim); o.start();
+      });
+    }
+    // ---- recordings (17 December 2026). One buffer holds every recorded piece, one after another, and a list
+    // says where each is (tools/make_sounds.py makes both). A piece that goes round and round sits inside a
+    // longer stretch that repeats itself, so the round is seamless even when a browser has read the file a
+    // few hundredths of a second off. Where there is a recording, the made sound for it is stopped or never
+    // started; where there is none, nothing changes.
+    var tape = null, cuts = null, slip = 0, taped = {}, made = {}, lastCut = {};
+    var front = ctx.createGain();                    // for what a town's window does not hush: a page turning
+    front.connect(out);
+    function round(name, into, speed, as) {
+      var c = cuts.loops[name];
+      if (!c) return null;
+      var s = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime, ease = now > 0.5 ? 0.6 : 0;
+      s.buffer = tape; s.loop = true;
+      s.loopStart = c.at + slip; s.loopEnd = c.at + slip + c.len;
+      s.playbackRate.value = speed || 1;
+      // On a slow line the recordings arrive when the game is already being played. Each then comes in over
+      // half a second and the made sound stops under it, so that the change is not a jolt.
+      g.gain.setValueAtTime(ease ? 0 : 1, now);
+      if (ease) g.gain.linearRampToValueAtTime(1, now + ease);
+      s.connect(g); g.connect(into);
+      s.start(0, c.at + slip + rnd() * c.len * 0.5);
+      as = as || name;
+      if (made[as]) { try { made[as].stop(now + ease); } catch (e) { } made[as] = null; }
+      taped[as] = s;
+      return s;
+    }
+    function record(buffer, index, offBy) {
+      if (tape || !buffer || !index || !index.loops || !index.shots) return;
+      tape = buffer; cuts = index; slip = offBy || 0;
+      round('river', river.node); round('ford', ford.node); round('fire', fire.node);
+      engine = round('rumble', rumble.node) || engine;
+      delete held.engine;                            // the new engine is given its pitch on the next frame
+      if (round('steps', steps.node)) steps.gain.value = mix.steps;
+      if (round('voices', voices.node)) voices.gain.value = mix.voices;
+      // a town's fountain is small water: the river's recording played quicker, and only the top of it
+      var small = sieve('highpass', 1100, 0.7);
+      small.connect(fountain.node);
+      round('river', small, 1.24, 'fountain');
+    }
+    // A recorded moment of some kind, if there is one: never the same take twice running.
+    function take(kind, bus, side, loud, tune, when) {
+      var many = cuts && cuts.shots[kind];
+      if (!many || !many.length) return false;
+      var i = Math.floor(rnd() * many.length);
+      if (many.length > 1 && i === lastCut[kind]) i = (i + 1) % many.length;
+      lastCut[kind] = i;
+      var c = many[i], s = ctx.createBufferSource(), p = place(bus, side);
+      p.gain.value = loud * (c.gain || 1);
+      s.buffer = tape; s.playbackRate.value = tune || 1;
+      s.connect(p.node);
+      s.start(when || ctx.currentTime + 0.004, c.at + slip, c.len);
+      s.onended = function () { try { p.end.disconnect(); } catch (e) { } };
+      return true;
+    }
+    // What is heard now and then inside each town: a hammer where there is a smithy, timber and rope aloft,
+    // birds in the Hornback's court. The page says which city is being played (city, below).
+    var trade = { round: 'anvil', tank: 'anvil', knight: 'anvil', sky: 'creak', wing: 'creak', beast: 'call' };
+    var who = '', wasTown = false, nextTrade = -1;
+    function atTrade(t) {
+      var kind = trade[who];
+      if (!kind || !cuts) return;
+      if (kind === 'anvil') {
+        // a smith strikes a few times and rests
+        var blows = 2 + Math.floor(rnd() * 3), gap = span(0.43, 0.56), side = span(-0.5, 0.5), tune = span(0.94, 1.06);
+        for (var k = 0; k < blows; k++) take('anvil', indoors, side, mix.anvil * (1 - 0.14 * k) * span(0.85, 1), tune * span(0.99, 1.01), t + 0.01 + k * gap);
+        nextTrade = t + span(6, 11);
+      } else if (kind === 'creak') {
+        take('creak', indoors, span(-0.6, 0.6), mix.creak * span(1.6, 2.4), span(0.92, 1.08));     // nearer than from the ground: the deck is underfoot
+        nextTrade = t + span(7, 13);
+      } else {
+        take('call', indoors, span(-0.7, 0.7), mix.birds * span(0.5, 0.9), span(0.95, 1.06));
+        nextTrade = t + span(3.5, 7);
+      }
+    }
+
+    // A texture has arrived from the worker: set it going round and round, unless a recording already plays
+    // in its place.
     function give(name, data, dataRate) {
       var b = ctx.createBuffer(1, data.length, dataRate);
       b.getChannelData(0).set(data);
-      function play(into, speed, from) {
+      function play(as, into, speed, from) {
+        if (taped[as]) return null;
         var s = ctx.createBufferSource();
         s.buffer = b; s.loop = true; s.playbackRate.value = speed;
         s.connect(into); s.start(0, from * b.duration);
+        made[as] = s;
         return s;
       }
-      if (name === 'river') { play(river.node, 1, 0); play(stones, 1.31, 0.37); }
-      else if (name === 'fire') play(fire.node, 1, 0.2);
-      else if (name === 'rumble') engine = play(rumble.node, 1, 0);
-      else if (name === 'fountain') { play(fountain.node, 1, 0); fountain.gain.value = mix.fountain; }
-      else if (name === 'steps') { play(steps.node, 1, 0); steps.gain.value = mix.steps; }
-      else if (name === 'voices') { play(voices.node, 1, 0.3); voices.gain.value = mix.voices; }
+      if (name === 'river') { play('river', river.node, 1, 0); play('ford', stones, 1.31, 0.37); }
+      else if (name === 'fire') play('fire', fire.node, 1, 0.2);
+      else if (name === 'rumble') engine = play('rumble', rumble.node, 1, 0) || engine;
+      else if (name === 'fountain') play('fountain', fountain.node, 1, 0);
+      else if (name === 'steps') { play('steps', steps.node, 1, 0); steps.gain.value = mix.steps; }
+      else if (name === 'voices') { play('voices', voices.node, 1, 0.3); voices.gain.value = mix.voices; }
     }
 
     var nextBurn = -1, nextCreak = -1, nextCall = 0, timeRate = 1;
@@ -584,15 +753,23 @@
     function frame(h, at, n) {
       if (n < ROW.count) return;
       var t = ctx.currentTime;
-      aim('river', river.gain, mix.river * h[at + ROW.river], 0.25); aim('riverSide', river.side, h[at + ROW.riverSide], 0.25);
-      aim('ford', ford.gain, mix.ford * h[at + ROW.ford], 0.25); aim('fordSide', ford.side, h[at + ROW.fordSide], 0.25);
-      aim('fire', fire.gain, mix.fire * h[at + ROW.fire], 0.25); aim('fireSide', fire.side, h[at + ROW.fireSide], 0.25);
+      var flow = h[at + ROW.river], shallows = h[at + ROW.ford];
+      aim('river', river.gain, mix.river * flow, 0.08); aim('riverSide', river.side, h[at + ROW.riverSide], 0.18);
+      aim('ford', ford.gain, mix.ford * shallows, 0.08); aim('fordSide', ford.side, h[at + ROW.fordSide], 0.18);
+      aim('fire', fire.gain, mix.fire * h[at + ROW.fire], 0.10); aim('fireSide', fire.side, h[at + ROW.fireSide], 0.18);
       var speed = h[at + ROW.crawlSpeed];
       aim('rumble', rumble.gain, mix.rumble * h[at + ROW.crawl] * Math.pow(speed, 0.7), 0.2); aim('rumbleSide', rumble.side, h[at + ROW.crawlSide], 0.25);
       if (engine) aim('engine', engine.playbackRate, 0.8 + 0.34 * speed, 0.3);
       var town = h[at + ROW.town] > 0.5;
+      aim('fountain', fountain.gain, town ? mix.fountain * Math.max(flow, shallows) : 0, 0.08);
       aim('outdoors', outdoors.gain, town ? mix.duck : 1, 0.3); aim('indoors', indoors.gain, town ? 1 : 0, 0.35);
       timeRate = h[at + ROW.rate] > 1 ? h[at + ROW.rate] : 1;
+      var fighting = n > ROW.fight ? h[at + ROW.fight] : 0;
+      if (fighting > 0.01) beginDread();
+      aim('dread', dread.gain, mix.dread * fighting, 0.25);
+      if (town && !wasTown) { take('page', front, 0, mix.page, span(0.96, 1.04)); nextTrade = t + span(2.5, 5); }
+      wasTown = town;
+      if (town && t >= nextTrade) atTrade(t);
 
       // things that come now and then, while what makes them is near
       var sky = h[at + ROW.sky], flock = h[at + ROW.flock];
@@ -605,7 +782,10 @@
         }
         if (t >= nextCreak) { creak(sky, h[at + ROW.skySide]); nextCreak = t + span(6, 13); }
       }
-      if (flock > 0.04 && t >= nextCall) { call(flock, h[at + ROW.flockSide]); nextCall = t + span(0.7, 2.2); }
+      if (flock > 0.04 && t >= nextCall) {
+        call(flock, h[at + ROW.flockSide]);
+        nextCall = t + (cuts && cuts.shots.call ? span(1.7, 3.6) : span(0.7, 2.2));     // a recorded run of calls is longer than a made one
+      }
     }
 
     // ---- single moments. Each builds a few short-lived parts and clears them away when it has sounded.
@@ -638,6 +818,7 @@
     // to play at all (the first version measured 99% of its strength under 200 Hz), so beside the weight low
     // down there is a knock higher up, the ground giving, and the grit in it, which any loudspeaker carries.
     function footfall(strength, side) {
+      if (take('footfall', outdoors, side, mix.step * strength / Math.sqrt(timeRate), span(0.93, 1.07))) return;
       var t = ctx.currentTime + 0.004, p = once(side, mix.step * strength / Math.sqrt(timeRate)), tune = span(0.9, 1.1);
       clearAfter(tone(p.node, t, 84 * tune, 43 * tune, 0.17, 1.0, 0.005, 0.36), p);
       tone(p.node, t, 236 * tune, 118 * tune, 0.08, 0.9, 0.003, 0.15);
@@ -648,6 +829,7 @@
     }
     // Water thrown up: a rush that falls in pitch, a little spray, and a few drops after it.
     function splash(strength, side) {
+      if (take('splash', outdoors, side, mix.splash * strength / Math.sqrt(timeRate), span(0.92, 1.1))) return;
       var t = ctx.currentTime + 0.004, p = once(side, mix.splash * strength / Math.sqrt(timeRate)), tune = span(0.8, 1.25);
       var body = sieve('bandpass', 2700 * tune, 1.1), spray = sieve('highpass', 3600, 0.7);
       body.frequency.setValueAtTime(2700 * tune, t);
@@ -660,6 +842,7 @@
     // A tread plate coming down: a dull iron note (its partials are not in tune, as iron's are not), and a tick.
     var clanks = 0;
     function clank(strength, side) {
+      if (take('clank', outdoors, side, mix.clank * strength / Math.sqrt(timeRate), span(0.92, 1.08))) return;
       var t = ctx.currentTime + 0.004, p = once(side, mix.clank * strength / Math.sqrt(timeRate));
       var f = 415 * (clanks++ % 2 ? 1.12 : 1) * span(0.97, 1.03), dull = sieve('lowpass', 3600, 0.7), bite = sieve('bandpass', 2300, 2);
       var parts = [1, 2.32, 3.86, 5.18, 6.71], loud = [0.5, 0.3, 0.21, 0.13, 0.08], ring = [0.3, 0.22, 0.15, 0.1, 0.07];
@@ -672,12 +855,14 @@
     }
     // A choice made: a soft tick, like a pen touching paper. It comes from nowhere in particular.
     function tick() {
+      if (take('tick', outdoors, 0, mix.tick, span(0.96, 1.05))) return;
       var t = ctx.currentTime + 0.002, p = once(0, mix.tick), nib = sieve('bandpass', 3300, 1.2), thin = sieve('highpass', 1400, 0.7);
       nib.connect(thin); thin.connect(p.node);
       clearAfter(puff(nib, t, 1.0, 0.001, 0.035), p);
     }
     // A bird's call: two to five quick notes that slide, high up.
     function call(strength, side) {
+      if (take('call', outdoors, side, mix.birds * strength, span(0.95, 1.06))) return;
       var t = ctx.currentTime + 0.01, p = once(side, mix.birds * strength), notes = 2 + Math.floor(rnd() * 4), pitch = span(3100, 5200), o = null;
       for (var k = 0; k < notes; k++) {
         var d = span(0.05, 0.11), f = pitch * span(0.86, 1.18);
@@ -688,6 +873,7 @@
     }
     // The balloons' burner: a breath of flame for a second or two, fluttering.
     function burner(strength, side) {
+      if (take('burner', outdoors, side, mix.burner * strength, span(0.94, 1.05))) return;
       var t = ctx.currentTime + 0.01, len = span(0.8, 1.6), p = once(side, mix.burner * strength);
       var s = air(), g = ctx.createGain(), shake = ctx.createGain(), wob = ctx.createOscillator(), depth = ctx.createGain();
       var roar = sieve('lowpass', 1500, 0.5), chest = sieve('bandpass', 260, 0.9);
@@ -705,6 +891,7 @@
     }
     // A rope taking the strain: a run of small dry ticks, quickening or slowing, through a narrow sieve.
     function creak(strength, side) {
+      if (take('creak', outdoors, side, mix.creak * strength, span(0.92, 1.08))) return;
       var t = ctx.currentTime + 0.01, p = once(side, mix.creak * strength), count = 7 + Math.floor(rnd() * 9), gap = span(0.02, 0.04), f = span(700, 1300);
       var s = air(), g = ctx.createGain(), wood = sieve('bandpass', f, 9), grain = sieve('bandpass', f * 2.3, 6), thin = ctx.createGain(), at = t;
       thin.gain.value = 0.4;
@@ -721,15 +908,169 @@
     }
 
     // A single moment from the game. Never more of one kind than an ear can tell apart.
-    var lastHit = [-9, -9, -9, -9], apart = [0.06, 0.09, 0.12, 0.05];
+    // ---- the fights (20 December 2026; World/Hunt.cs and World/Impact.cs in the game say when).
+    // A level that is held: up, kept, away (swellAndDie has no middle).
+    function hold(setting, t, peak, rise, kept, fall) {
+      setting.setValueAtTime(0.0001, t);
+      setting.linearRampToValueAtTime(peak, t + rise);
+      setting.setValueAtTime(peak, t + rise + kept);
+      setting.exponentialRampToValueAtTime(0.0001, t + rise + kept + fall);
+    }
+    function voice(into, t, f0, f1, glide, shape, peak, rise, kept, fall) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = shape;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + glide);
+      hold(g.gain, t, peak, rise, kept, fall);
+      o.connect(g); g.connect(into);
+      o.start(t); o.stop(t + rise + kept + fall + 0.03);
+      return o;
+    }
+    // A blow landing. Weight low down (which a big loudspeaker gives), a knock and a crack higher up (which any
+    // loudspeaker gives), the ground's roar after it, and under them, where there are recordings, a footfall and
+    // a thud played at half speed, which is what a much larger thing sounds like.
+    function impact(strength, side) {
+      var s = Math.min(1.7, strength), loud = mix.blow * Math.pow(s, 0.8), t = ctx.currentTime + 0.004;
+      var p = once(side, loud), tune = span(0.92, 1.08), long = 0.45 + 0.4 * s;
+      clearAfter(tone(p.node, t, 64 * tune, 30 * tune, 0.3, 1.0, 0.006, long * 1.3), p);
+      tone(p.node, t, 118 * tune, 36 * tune, 0.24, 1.25, 0.004, long);
+      tone(p.node, t, 236 * tune, 74 * tune, 0.11, 0.8, 0.003, 0.2, 'triangle');
+      var crack = sieve('bandpass', 1900 * tune, 0.7), snap = sieve('highpass', 4200, 0.7), earth = sieve('lowpass', 520, 0.6);
+      crack.connect(p.node); snap.connect(p.node); earth.connect(p.node);
+      earth.frequency.setValueAtTime(520, t); earth.frequency.exponentialRampToValueAtTime(130, t + long);
+      puff(crack, t, 1.5, 0.001, 0.07);
+      puff(snap, t, 0.5, 0.001, 0.025);
+      puff(earth, t + 0.01, 1.7, 0.012, long * 1.1);
+      if (s > 1.3) {       // the blow that ends it lands twice: the blow, and what it struck going down
+        tone(p.node, t + 0.11, 92 * tune, 31 * tune, 0.3, 1.0, 0.004, long);
+        puff(earth, t + 0.12, 1.2, 0.01, long * 0.9);
+      }
+      take('footfall', outdoors, side, loud * 1.5, 0.5 * tune, t);
+      take('clank', outdoors, side, loud * 0.9, 0.42 * tune, t + 0.006);
+    }
+    // Iron on iron: a great dull bell, long in dying.
+    function clang(strength, side) {
+      var s = Math.min(1.7, strength), loud = mix.blow * 0.55 * Math.pow(s, 0.8), t = ctx.currentTime + 0.008, p = once(side, loud);
+      var f = 172 * span(0.9, 1.12), dull = sieve('lowpass', 3000, 0.7);
+      var parts = [1, 2.32, 3.86, 5.18, 6.71], amp = [0.5, 0.34, 0.24, 0.14, 0.09], ring = [1.25, 0.95, 0.7, 0.45, 0.3];
+      dull.connect(p.node);
+      for (var k = 0; k < parts.length; k++) {
+        var o = tone(dull, t, f * parts[k], f * parts[k] * 0.992, ring[k], amp[k], 0.002, ring[k] * (0.7 + 0.3 * s));
+        if (k === 0) clearAfter(o, p);
+      }
+      take('anvil', outdoors, side, loud * 1.6, 0.5, t);
+    }
+    // The warning before a fight: two drum strokes, and a horn held on one low note with the fifth above it.
+    function horn(side) {
+      // (Most of its strength used to lie under 200 Hz, where a laptop or a phone has nothing: the octave above
+      // was added and the tone opened, so that the warning is heard on any loudspeaker.)
+      var t = ctx.currentTime + 0.01, p = once(side * 0.5, mix.horn), brass = sieve('lowpass', 700, 0.9);
+      brass.frequency.setValueAtTime(600, t + 0.3); brass.frequency.linearRampToValueAtTime(2100, t + 0.8);
+      brass.connect(p.node);
+      clearAfter(voice(p.node, t + 0.3, 49, 49, 0.2, 'sine', 0.3, 0.1, 1.0, 0.6), p);
+      voice(brass, t + 0.3, 92, 98, 0.2, 'sawtooth', 0.42, 0.14, 0.95, 0.5);
+      voice(brass, t + 0.3, 92.6, 98.5, 0.2, 'sawtooth', 0.38, 0.14, 0.95, 0.5);
+      voice(brass, t + 0.34, 139, 147, 0.2, 'sawtooth', 0.34, 0.18, 0.9, 0.45);
+      voice(brass, t + 0.32, 186, 196, 0.2, 'sawtooth', 0.4, 0.16, 0.92, 0.45);
+      voice(brass, t + 0.36, 280, 294, 0.2, 'sawtooth', 0.2, 0.2, 0.85, 0.4);
+      for (var k = 0; k < 2; k++) {
+        tone(p.node, t + k * 0.17, 96, 50, 0.12, 0.95, 0.004, 0.3);
+        tone(p.node, t + k * 0.17, 190, 120, 0.06, 0.5, 0.003, 0.1, 'triangle');
+      }
+    }
+    // A kaiju's roar: a rough low voice that falls, through a throat (two narrow bands), and breath with it.
+    function roar(strength, side) {
+      var t = ctx.currentTime + 0.01, loud = mix.roar * Math.min(1.2, strength), p = once(side, loud), tune = span(0.9, 1.1);
+      var throat = sieve('bandpass', 430 * tune, 2.4), mouth = sieve('bandpass', 930 * tune, 3.2);
+      var rough = ctx.createGain(), wobble = ctx.createOscillator(), depth = ctx.createGain();
+      throat.connect(p.node); mouth.connect(p.node);
+      rough.gain.value = 0.6; wobble.frequency.value = 31 * tune; depth.gain.value = 0.4;
+      wobble.connect(depth); depth.connect(rough.gain);
+      rough.connect(throat); rough.connect(mouth);
+      wobble.start(t); wobble.stop(t + 1.6);
+      var breath = sieve('bandpass', 760 * tune, 0.9);
+      breath.frequency.setValueAtTime(760 * tune, t); breath.frequency.exponentialRampToValueAtTime(330 * tune, t + 1.1);
+      breath.connect(p.node);
+      clearAfter(puff(breath, t, 0.9, 0.1, 1.3), p);
+      voice(rough, t, 104 * tune, 58 * tune, 1.1, 'sawtooth', 1.0, 0.09, 0.55, 0.6);
+      voice(rough, t, 157 * tune, 84 * tune, 1.1, 'sawtooth', 0.5, 0.09, 0.5, 0.55);
+      take('burner', outdoors, side, loud * 0.9, 0.5 * tune, t);
+    }
+    // Caught: the winch's ratchet running in, the weight coming aboard, and two rising notes of the horn.
+    function caught(side) {
+      var t = ctx.currentTime + 0.01, k;
+      for (k = 0; k < 7; k++)
+        if (!take('tick', outdoors, side, mix.clank * 2.2, 1.3 + 0.07 * k, t + k * 0.085)) {
+          var q = once(side, mix.clank * 1.2), bite = sieve('bandpass', 2100 + 160 * k, 3);
+          bite.connect(q.node);
+          clearAfter(puff(bite, t + k * 0.085, 0.9, 0.001, 0.03), q);
+        }
+      var p = once(side * 0.5, mix.horn * 0.8), brass = sieve('lowpass', 900, 0.8);
+      brass.connect(p.node);
+      voice(brass, t + 0.75, 98, 98, 0.1, 'sawtooth', 0.5, 0.06, 0.26, 0.2);
+      clearAfter(voice(brass, t + 1.1, 147, 147, 0.1, 'sawtooth', 0.55, 0.06, 0.5, 0.6), p);
+      voice(brass, t + 1.1, 196, 196, 0.1, 'sawtooth', 0.22, 0.08, 0.45, 0.55);
+    }
+    // The burrowing city, heard from above: a soft high note and its echo. Nearer, it is louder and a little higher.
+    function beep(strength, side) {
+      var t = ctx.currentTime + 0.004, p = once(side, mix.beep * (0.35 + 0.65 * strength)), f = 1180 + 320 * strength;
+      tone(p.node, t, f, f * 0.985, 0.3, 0.9, 0.004, 0.42);
+      tone(p.node, t, f * 2, f * 1.97, 0.2, 0.16, 0.004, 0.2);
+      clearAfter(tone(p.node, t + 0.19, f, f * 0.985, 0.3, 0.3, 0.004, 0.5), p);
+    }
+    // And breaking out of the ground: the drill running up, earth roaring, clods coming down for a second after.
+    function burst(side) {
+      var t = ctx.currentTime + 0.01, p = once(side, mix.blow), earth = sieve('lowpass', 420, 0.6), bit = sieve('bandpass', 1500, 2.2);
+      earth.connect(p.node); bit.connect(p.node);
+      clearAfter(puff(earth, t, 1.9, 0.05, 1.9), p);
+      tone(p.node, t, 90, 34, 0.5, 1.2, 0.01, 1.1);
+      voice(bit, t, 180, 760, 0.7, 'sawtooth', 0.5, 0.2, 0.4, 0.5);
+      for (var k = 0; k < 7; k++) {
+        var when = t + 0.35 + rnd() * 1.1;
+        if (!take('footfall', outdoors, side + span(-0.3, 0.3), mix.step * span(0.5, 1.0), span(1.1, 1.7), when))
+          tone(p.node, when, 150, 80, 0.06, 0.4, 0.003, 0.12);
+      }
+      take('clank', outdoors, side, mix.blow * 0.9, 0.4, t + 0.02);
+    }
+
+    var lastHit = [-9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -9], apart = [0.06, 0.09, 0.12, 0.05, 0.6, 0.04, 0.04, 0.5, 0.5, 0.15, 0.6];
     function hit(kind, strength, side) {
       var t = ctx.currentTime;
-      if (!(kind >= 0 && kind < 4) || t - lastHit[kind] < apart[kind]) return;
+      if (!(kind >= 0 && kind < lastHit.length) || t - lastHit[kind] < apart[kind]) return;
       lastHit[kind] = t;
       if (kind === HIT.footfall) footfall(strength, side);
       else if (kind === HIT.splash) splash(strength, side);
       else if (kind === HIT.clank) clank(strength, side);
+      else if (kind === HIT.horn) horn(side);
+      else if (kind === HIT.impact) impact(strength, side);
+      else if (kind === HIT.clang) clang(strength, side);
+      else if (kind === HIT.roar) roar(strength, side);
+      else if (kind === HIT.caught) caught(side);
+      else if (kind === HIT.beep) beep(strength, side);
+      else if (kind === HIT.burst) burst(side);
       else tick();
+    }
+
+    // The interface's own moments (20 December 2026), from the middle and in front, so that a town's window
+    // does not hush them: supplies set down on the deck (two dull knocks), a building raised or improved
+    // (hammer blows), an order given (a tick), and a want (a low tick). Recordings where there are any, the
+    // made sounds otherwise.
+    function cue(name) {
+      var t = ctx.currentTime, k;
+      if (name === 'collect') {
+        for (k = 0; k < 2; k++)
+          if (!take('clank', front, k ? 0.12 : -0.12, mix.ui * (k ? 0.8 : 1.1), span(0.6, 0.68), t + 0.01 + k * 0.16))
+            setTimeout(function () { clank(mix.ui / mix.clank, 0); }, k * 160);
+      } else if (name === 'build' || name === 'upgrade') {
+        var blows = name === 'build' ? 3 : 2, tune = span(0.96, 1.04);
+        for (k = 0; k < blows; k++)
+          if (!take('anvil', front, span(-0.2, 0.2), mix.ui * 1.6 * (1 - 0.15 * k), tune, t + 0.02 + k * 0.3))
+            setTimeout(function () { clank(mix.ui / mix.clank, 0); }, k * 300);
+      } else if (name === 'work') {
+        if (!take('tick', front, 0, mix.ui * 1.3, 1.08)) tick();
+      } else if (name === 'want') {
+        if (!take('tick', front, 0, mix.ui * 1.6, 0.55)) tick();
+      }
     }
 
     // The one loudness for everything: 1 for sound, 0 for none.
@@ -748,7 +1089,8 @@
       return r;
     }
 
-    return { frame: frame, hit: hit, give: give, level: level, probe: probe };
+    return { frame: frame, hit: hit, give: give, level: level, probe: probe, cue: cue,
+             record: record, city: function (name) { who = name || ''; }, recorded: function () { return !!tape; } };
   }
   // ---- SOUND ENGINE ENDS
 
@@ -765,6 +1107,7 @@
 
   var soundOn = stored('sound') !== 'off' && !query.has('mute');
   var audio = null, instruments = null, textures = null, lastRow = 0;
+  var recordings = null, soundPack = query.get('sound') === 'made' ? 'not asked for' : 'not fetched yet', soundCity = '';
 
   function showSpeaker() {
     speaker.classList.toggle('off', !soundOn);
@@ -774,6 +1117,42 @@
     if (!instruments || !textures) return;
     for (var name in textures) instruments.give(name, textures[name].data, textures[name].rate);
     textures = {};                               // each is handed over once
+  }
+  // THE RECORDINGS. Once the game has started the page fetches the pack of recorded sounds and opens it;
+  // nothing waits for it. Until it is there, and if it never comes, the made sounds play. ?sound=made on the
+  // address leaves it unfetched, to hear the made sounds by themselves.
+  function handRecordings() {
+    if (!instruments || !recordings) return;
+    instruments.record(recordings.buffer, recordings.index, recordings.slip);
+    recordings = null;
+  }
+  function loadRecordings() {
+    var Opener = window.OfflineAudioContext || window.webkitOfflineAudioContext, list;
+    // Asked for once; not before the game has started; and not for a player who has the sound switched off
+    // (switching it on asks then), so that nobody downloads sounds they will not hear.
+    if (soundPack !== 'not fetched yet' || !soundOn || !window.unityInstance || !window.fetch || !Opener) return;
+    soundPack = 'fetching';
+    fetch('StreamingAssets/Sound/sounds.json').then(function (r) { if (!r.ok) throw new Error('the list: ' + r.status); return r.json(); })
+      .then(function (found) { list = found; return fetch('StreamingAssets/Sound/' + list.file); })
+      .then(function (r) { if (!r.ok) throw new Error('the pack: ' + r.status); return r.arrayBuffer(); })
+      .then(function (bytes) {
+        // opening needs no click and makes no sound: it is done on a context that plays to nobody
+        var opener;
+        try { opener = new Opener(1, 1, list.rate); } catch (e) { opener = new Opener(1, 1, 44100); }
+        return new Promise(function (done, fail) { var p = opener.decodeAudioData(bytes, done, fail); if (p && p.catch) p.catch(fail); });
+      })
+      .then(function (buffer) {
+        // The pack begins with a short blip that is never played. Where the browser has put it says how far
+        // off its reading of the file is, and every piece is then looked for that much later or earlier.
+        var a = buffer.getChannelData(0), n = Math.min(a.length, Math.floor(0.6 * buffer.sampleRate)), best = 0, at = 0;
+        for (var i = 0; i < n; i++) { var v = Math.abs(a[i]); if (v > best) { best = v; at = i; } }
+        var slip = at / buffer.sampleRate - list.mark;
+        if (!(best > 0.05) || Math.abs(slip) > 0.2) throw new Error('its marker is not where it should be');
+        recordings = { buffer: buffer, index: list, slip: slip };
+        soundPack = 'ready (' + Math.round(buffer.duration) + ' s, off by ' + Math.round(slip * 1000) + ' ms)';
+        handRecordings();
+      })
+      .catch(function (e) { soundPack = 'failed'; mishap('recordings: ' + (e && e.message || e)); });
   }
   // Make the long sounds, off to one side, once the game itself has finished starting.
   function makeTextures() {
@@ -796,7 +1175,9 @@
         if (!Context) return;
         audio = new Context();
         instruments = InkSound(audio, MIX);
+        instruments.city(soundCity);
         handTextures();
+        handRecordings();
       }
       if (audio.state !== 'running') audio.resume();
     } catch (e) { mishap('sound: ' + e); }
@@ -809,24 +1190,34 @@
     soundOn = !soundOn;
     store('sound', soundOn ? 'on' : 'off');
     showSpeaker();
-    if (soundOn) wake();
+    if (soundOn) { wake(); loadRecordings(); }
     listen();
   });
   showSpeaker();
 
   // Sound is on only while it is wanted, the page is in view and the game is running (it sends a row of
   // numbers every frame; if they stop, so does the sound, half a second later).
+  // The menu (harbour.js puts "choosing" on the page while it is open) hushes everything at once: until
+  // 20 December 2026 what was playing went on for up to two seconds after the menu had opened.
   function listen() {
     if (!audio || !instruments) return;
     var wanted = soundOn && !document.hidden;
+    var choosing = document.body.classList.contains('choosing');
     try {
-      instruments.level(wanted && performance.now() - lastRow < 1500 ? 1 : 0);
+      instruments.level(wanted && !choosing && performance.now() - lastRow < 1500 ? 1 : 0);
       if (!wanted && audio.state === 'running') setTimeout(function () { if ((!soundOn || document.hidden) && audio.state === 'running') audio.suspend(); }, 350);
       else if (wanted && audio.state === 'suspended' && navigator.userActivation && navigator.userActivation.hasBeenActive) audio.resume();
     } catch (e) { mishap('sound: ' + e); }
   }
   setInterval(listen, 500);
   document.addEventListener('visibilitychange', listen);
+  if (window.MutationObserver) new MutationObserver(listen).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // M switches the sound, as the speaker mark does (the game itself reads no M).
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || (e.key || '').toLowerCase() !== 'm') return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    speaker.click();
+  });
 
   // What the game calls (through Plugins/InkValley.jslib), and what a test can ask.
   window.inkSound = {
@@ -837,16 +1228,21 @@
     hit: function (kind, strength, side) {
       if (instruments && soundOn && audio.state === 'running') instruments.hit(kind, strength, side);
     },
+    // the interface's own moments, asked for by atlas.js: 'collect', 'build', 'upgrade', 'work', 'want'
+    cue: function (name) {
+      if (instruments && soundOn && audio.state === 'running') instruments.cue(name);
+    },
     probe: function () { return instruments ? instruments.probe() : null; },
-    state: function () { return { on: soundOn, context: audio ? audio.state : 'none', made: !!textures, mix: MIX }; }
+    state: function () { return { on: soundOn, context: audio ? audio.state : 'none', made: !!textures, mix: MIX,
+                                  pack: soundPack, recorded: !!(instruments && instruments.recorded()), city: soundCity }; }
   };
 
   // -------------------------------------------------------------------------------------------- the game
   createUnityInstance(canvas, {
     arguments: [],
-    dataUrl: "Build/0fe02b4331697308509bbd3257b89597.data.unityweb",
-    frameworkUrl: "Build/1223e288ecc43a8a632855cae76477e4.framework.js.unityweb",
-    codeUrl: "Build/8aca5fdf7b92a53b26ecd870d0c081ee.wasm.unityweb",
+    dataUrl: "Build/7654dc6905cd48dfd858e32d299a5532.data.unityweb",
+    frameworkUrl: "Build/a9cf57aaddb0a55bb713ce9e946b2ad1.framework.js.unityweb",
+    codeUrl: "Build/4ac34657da8a65bb04a9f8ca4c30b3e3.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Ink Valley",
     productName: "Moving Cities",
@@ -864,6 +1260,7 @@
     help.classList.add('shown');
     speaker.classList.add('shown');
     makeTextures();
+    loadRecordings();
     // The teaching lines, for a player this computer has not seen finish them (the "?" brings them back).
     // They begin a moment after the map appears, so that the map is seen first.
     harbour.ready();
@@ -874,7 +1271,8 @@
       window.addEventListener('inkvalley', function (e) {
         var d = e.detail;
         box.textContent = d.fps + ' fps   median ' + d.medianMs + ' ms   95% ' + d.p95Ms + ' ms   worst ' + d.worstMs + ' ms\n' +
-          d.screen[0] + ' x ' + d.screen[1] + '   ' + d.frames + ' frames';
+          d.screen[0] + ' x ' + d.screen[1] + '   ' + d.frames + ' frames\n' +
+          'sound ' + (!soundOn ? 'off' : !instruments ? 'waits for a click' : instruments.recorded() ? 'recorded' : 'made') + '   pack ' + soundPack;
         unity.SendMessage('Valley', 'Command', 'reset');
       });
     }

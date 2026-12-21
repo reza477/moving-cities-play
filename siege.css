@@ -1,0 +1,246 @@
+/* City against city (20 December 2026): what siege-view.js puts on the page. Ink and brass as the rest of the
+   page, with the rival in red; the same panels' places as FTL gives them: the hulls and the clock along the top,
+   the rival's town in a spyglass at the right, your own buildings at the left (in your town's window, in the
+   place of the town's panel). */
+#siege {
+  position:absolute; inset:0; pointer-events:none; z-index:3; overflow:hidden; color:#fff2d1;
+  font:clamp(13px,min(1.12vw,2dvh),21px)/1.25 Georgia,"Times New Roman",serif;
+  user-select:none; -webkit-user-select:none; font-variant-numeric:tabular-nums;
+}
+#siege [hidden], #siege[hidden], .choosing #siege {display:none !important}
+#siege * {box-sizing:border-box}
+#siege button {font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; cursor:pointer; pointer-events:auto;
+  touch-action:manipulation}
+#siege button:focus-visible {outline:3px solid #e6a940; outline-offset:2px}
+#siege svg.icon {width:1.2em; height:1.2em; display:block; flex:none}
+/* the page gives every canvas the game's dark ground (index.html); these are drawn over pictures, and must be clear */
+#siege canvas, #siege-town canvas {background:transparent; touch-action:auto}
+#stage.busy #siege button {pointer-events:none}
+
+/* While a siege is on the stop's card is put away, and in a town the battle's card stands where the town's panel
+   was. The town's own marks give way to the siege's, which send crews. */
+#stage.siege #atlas #stop {display:none}
+#stage.siege.in-town #atlas #district {display:none}
+#stage.siege #atlas .lot {pointer-events:none}
+#stage.siege #atlas .lot b {opacity:0}
+
+/* ---- the top bar: your hull, the clock to the next volley and Hold, the rival's hull */
+#siege-bar {
+  position:absolute; top:2%; left:50%; transform:translateX(-50%); display:grid; grid-template-columns:1fr auto auto 1fr;
+  align-items:center; gap:.2em .7em; width:min(39em,49%); padding:.45em .85em .4em; pointer-events:auto;
+  background:linear-gradient(#234340fa,#132b2bf5); border:1px solid #efd096; outline:1px solid #4d381f; border-radius:.36em;
+  box-shadow:0 5px 18px #21160950, inset 0 0 0 3px #263835, inset 0 0 0 4px #d4a96370;
+}
+#stage:not(.in-town) #siege-bar {left:calc(50% + 4%)}          /* clear of the purse, which stands at the top left on the map */
+#siege-bar.in-town {top:calc(2% + 3.7em)}                       /* under the purse, which stands at the top in a town */
+#siege-bar .party {display:grid; gap:.14em; min-width:0}
+#siege-bar .party small {font:bold .62em/1 system-ui,sans-serif; letter-spacing:.16em; text-transform:uppercase; color:#eec682}
+#siege-bar .party b {font-weight:normal; font-style:italic; font-size:1.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#siege-bar .theirs {text-align:right}
+#siege-bar .theirs small {color:#ffb08a}
+#siege-bar .hull {position:relative; height:1em; border-radius:.2em; background:#0c1b1b; overflow:hidden;
+  box-shadow:inset 0 0 0 1px #000a, 0 0 0 1px #d4a96366}
+#siege-bar .hull i {position:absolute; top:0; bottom:0; left:0; background:linear-gradient(#8fe0a8,#3e8f5e); transition:width .35s ease-out}
+#siege-bar .theirs .hull i {left:auto; right:0; background:linear-gradient(#ff9a6a,#b8361d)}
+#siege-bar .low .hull i {animation:siege-low 1s ease-in-out infinite}
+#siege-bar .hull em {position:absolute; inset:0; font:bold .68em/1.45 system-ui,sans-serif; font-style:normal; text-align:center;
+  color:#fff8e8; text-shadow:0 1px 1px #000, 0 0 3px #000}
+#siege-bar .clock {position:relative; width:2.9em; height:2.9em; display:grid; place-items:center}
+#siege-bar .clock svg {position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg) scaleY(-1)}
+#siege-bar .clock .track {fill:#0c1b1bdd; stroke:#d4a96350; stroke-width:4}
+#siege-bar .clock .fill {fill:none; stroke:#efd096; stroke-width:4; stroke-dasharray:100.5; stroke-dashoffset:0}
+#siege-bar .clock.soon .fill {stroke:#ff8a3d}
+#siege-bar .clock.soon b {color:#ffcf9a}
+#siege-bar .clock.idle .fill {stroke:transparent}
+#siege-bar .clock b {position:relative; font-size:1.12em; line-height:1; margin-top:-.3em}
+#siege-bar .clock small {position:absolute; bottom:.42em; font:bold .46em/1 system-ui,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#eec682}
+#siege-bar .hold {width:2.25em; height:2.25em; border-radius:50%; display:grid; place-items:center; background:#0c1b1b;
+  box-shadow:0 0 0 1px #efd096, inset 0 0 0 2px #263835}
+#siege-bar .hold:hover {color:#ffda92}
+#siege-bar .hold.on {background:#8f3b24; color:#fff8d7; box-shadow:0 0 0 1px #ffd3a8, 0 0 10px #ff8a3d88}
+#siege-bar .hold svg {width:1.05em; height:1.05em}
+#siege-bar .range {grid-column:1 / -1; text-align:center; font-size:.78em; font-style:italic; color:#e7cf9c; min-height:1.1em}
+#siege-bar .range.far {color:#ffb08a}
+#siege-bar .range.near {color:#a8ecb0}
+
+/* ---- the rival's town in a spyglass: click one of its buildings to aim at it */
+#siege-foe {position:absolute; top:calc(2% + 3.6em); right:1.7%; width:clamp(150px,19%,40dvh)}     /* under the sound and help marks */
+#siege-foe .glass {position:relative; aspect-ratio:1; border-radius:50%; background:#2a1a12; pointer-events:auto;
+  box-shadow:0 0 0 3px #4d381f, 0 0 0 5px #efd096, 0 0 0 6.5px #2c1c12, 0 10px 26px #1d0f0890}
+#siege-foe .glass:after {content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, transparent 60%, #5a120855 84%, #2a0804c4 100%)}
+#siege-foe .glass {overflow:hidden; isolation:isolate}
+#siege-foe canvas {position:absolute; inset:0; width:100%; height:100%; border-radius:50%}
+/* Flames are painted as they are, not blended as light: on these sunlit paintings light washes out to nothing. */
+#siege-foe .marks, #siege-town .marks {position:absolute; inset:0}
+#siege-foe .spot {position:absolute; transform:translate(-50%,-50%); width:2.3em; height:2.3em; border-radius:50%;
+  display:grid; place-items:center; z-index:1}
+#siege-foe .spot .badge {position:relative; width:1.62em; height:1.62em; border-radius:50%; display:grid; place-items:center;
+  background:#1b3a36ee; color:#fff0c2; border:2px solid #f4d38c; box-shadow:0 2px 6px #2c1107a8}
+#siege-foe .spot .badge svg {width:1em; height:1em}
+#siege-foe .spot .ring {position:absolute; inset:.12em; border-radius:50%; --left:100%;
+  background:conic-gradient(#8fe0a8 var(--left), #3a0e08 0);
+  -webkit-mask:radial-gradient(circle, transparent 62%, #000 64%); mask:radial-gradient(circle, transparent 62%, #000 64%)}
+#siege-foe .spot:hover .badge {background:#6a2c1a}
+#siege-foe .spot.aimed .badge {background:#a3301b; border-color:#ffe0c0; box-shadow:0 0 12px #ff5a34}
+#siege-foe .spot.aimed:before {content:""; position:absolute; inset:-.55em; border-radius:50%; border:2px dashed #ff6a3d;
+  animation:siege-turn 4s linear infinite; pointer-events:none}
+#siege-foe .spot.wrecked .badge {background:#3a2a22; color:#9b8a7a; border-color:#7d6a58}
+#siege-foe .spot .flames {position:absolute; bottom:78%; display:flex; color:#ffb34a; pointer-events:none}
+#siege-foe .spot .flames svg {width:.8em; height:.8em; fill:#ff8a3d77}
+#siege-foe .aim {margin:.6em -.5em 0; text-align:center; font-size:.84em; font-style:italic; color:#f6ead0;
+  text-shadow:0 1px 2px #000, 0 0 6px #000, 0 0 10px #000a}
+#siege-foe .aim b {color:#ffd3a8; font-style:normal}
+
+/* ---- your town's five buildings: what each does, how hurt, its fire, its crews, the rival's mark */
+#siege-ward {position:absolute; left:1.7%; bottom:calc(2.9% + 3.7em); width:clamp(230px,20em,34%); padding:.5em .55em .45em;
+  pointer-events:auto; background:linear-gradient(#234340f7,#132b2bf2); border:1px solid #efd096; outline:1px solid #4d381f;
+  border-radius:.36em; box-shadow:0 5px 18px #21160950, inset 0 0 0 3px #263835, inset 0 0 0 4px #d4a96370}
+#siege-ward.in-town {bottom:auto; top:calc(2% + 9.8em); left:7%; width:27%; min-width:16em}     /* under the top bar, which is under the purse */
+#siege-ward.in-town.right {left:auto; right:7%}
+#siege-ward header {display:flex; align-items:center; justify-content:space-between; gap:.5em; margin:.1em .25em .3em}
+#siege-ward header small {font:bold .64em/1 system-ui,sans-serif; letter-spacing:.16em; text-transform:uppercase; color:#eec682}
+#siege-ward .crews {display:flex; align-items:center; gap:.12em; font-size:.82em; font-style:italic; color:#e7cf9c}
+#siege-ward .crews span {margin-right:.35em}
+#siege-ward .crews i {display:block; color:#a8defa}
+#siege-ward .crews i.out {color:#58777e}
+#siege-ward .crews svg {width:1.1em; height:1.1em}
+#siege-ward .row {display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:.5em; width:100%;
+  padding:.3em .3em; border-radius:.24em; text-align:left}
+#siege-ward .row + .row {border-top:1px solid #d4a96326}
+#siege-ward .row:hover {background:#ffffff14}
+#siege-ward .row.none {opacity:.42; cursor:default}
+#siege-ward .badge {width:1.75em; height:1.75em; border-radius:50%; display:grid; place-items:center; background:#0c1b1b; color:#eec682;
+  box-shadow:0 0 0 1px #d4a96399}
+#siege-ward .badge svg {width:1.05em; height:1.05em}
+#siege-ward .what {min-width:0}
+#siege-ward .what b {display:block; font-weight:normal; font-size:.95em; line-height:1.12; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#siege-ward .what small {display:block; font-size:.72em; color:#cbb489; font-style:italic}
+#siege-ward .state {display:grid; grid-template-columns:1fr auto; align-items:center; gap:.18em .3em; width:4.8em}
+#siege-ward .bar {grid-column:1 / -1; height:.46em; background:#0c1b1b; border-radius:.2em; overflow:hidden; box-shadow:0 0 0 1px #d4a96355}
+#siege-ward .bar i {display:block; height:100%; width:0; background:#8fe0a8; transition:width .3s}      /* fills up as the list is made */
+#siege-ward .bar.mid i {background:#e7c45a}
+#siege-ward .bar.low i {background:#e8502e}
+#siege-ward .fires {display:flex; color:#ffa14f; min-height:.95em}
+#siege-ward .fires svg {width:.95em; height:.95em; fill:#ff7a2a66}
+#siege-ward .pips {display:flex; gap:.15em; justify-content:flex-end}
+#siege-ward .pips i {width:.5em; height:.5em; border-radius:50%; background:#a8defa; box-shadow:0 0 4px #a8defaaa}
+#siege-ward .target {opacity:0; color:#ff6a3d}
+#siege-ward .target svg {width:1.1em; height:1.1em}
+#siege-ward .row.aimed .target {opacity:1; animation:siege-aim 1s ease-in-out infinite}
+#siege-ward .row.burning .badge {background:#5e1b12; color:#ffd3a8; box-shadow:0 0 0 1px #ff8a3d, 0 0 10px #ff6a2a88;
+  animation:siege-burn .9s ease-in-out infinite alternate}
+#siege-ward .row.wrecked .what b {text-decoration:line-through; color:#bfa98a}
+#siege-ward .note {margin:.25em .25em 0; min-height:1.1em; font-size:.8em; font-style:italic; color:#ffcfa8}
+
+/* ---- the same buildings over your town's window (inside atlas.js's square, which the window moves) */
+#siege-town {position:absolute; inset:0; pointer-events:none}
+#siege-town canvas {position:absolute; inset:0; width:100%; height:100%}
+#siege-town .spot {position:absolute; transform:translate(-50%,-50%); border-radius:40%; display:flex; align-items:flex-end;
+  justify-content:center; outline-offset:-2px}
+#siege-town .spot:hover {background:#fff2d112; box-shadow:inset 0 0 0 2px #fff2d170}
+#siege-town .spot .badge {position:relative; width:1.6em; height:1.6em; margin-bottom:-.5em; border-radius:50%; display:grid; place-items:center;
+  background:#1b3a36ee; color:#fff0c2; border:2px solid #f4d38c; box-shadow:0 2px 6px #2c1107a8}
+#siege-town .spot .badge svg {width:1em; height:1em}
+#siege-town .spot .badge em {position:absolute; left:100%; margin-left:.2em; font:bold .78em/1 system-ui,sans-serif; font-style:normal;
+  color:#c8ecff; text-shadow:0 1px 2px #000, 0 0 4px #000}
+#siege-town .spot.burning .badge {background:#8f2a14; border-color:#ffd3a8; animation:siege-burn .9s ease-in-out infinite alternate}
+#siege-town .spot.aimed .badge {outline:2px solid #ff5a34; outline-offset:2px}
+
+/* ---- words: the banner, the numbers where shells land, a line for the first battles, Held */
+#siege-banner {
+  position:absolute; left:50%; top:16%; transform:translateX(-50%); min-width:min(22em,70%); max-width:min(34em,86%);
+  padding:.55em 1.6em .7em; text-align:center; background:linear-gradient(#234340f5,#132b2bf0); border:1px solid #efd096;
+  outline:1px solid #4d381f; border-radius:.36em; box-shadow:0 5px 18px #21160950, inset 0 0 0 3px #263835, inset 0 0 0 4px #d4a96370;
+  animation:siege-in .35s cubic-bezier(.2,1.5,.4,1) both;
+}
+#siege-banner small {display:block; font-variant:small-caps; letter-spacing:.22em; color:#eec682; font-size:.9em}
+#siege-banner b {display:block; font-size:1.7em; font-weight:normal; font-style:italic; line-height:1.15; margin:.05em 0 .1em}
+#siege-banner span {display:block; color:#f1e4c4; font-size:.95em}
+#siege-banner span i {font-style:normal; color:#9fe6a0; white-space:nowrap}
+#siege-banner span i + i {margin-left:.8em}
+#siege-banner span i.lost {color:#ffad8f}
+#siege-banner.warn, #siege-banner.lost {background:linear-gradient(#5e1b12f5,#33100cf2); border-color:#ffc9a0; outline-color:#2a0c08;
+  box-shadow:0 5px 18px #21160950, inset 0 0 0 3px #4a1610, inset 0 0 0 4px #ffb08a70}
+#siege-banner.warn {animation:siege-slam .42s cubic-bezier(.2,1.6,.4,1) both, siege-beat .62s .42s ease-in-out 3}
+#siege-banner.warn small, #siege-banner.lost small {color:#ffd2a8; letter-spacing:.32em}
+#siege-banner.won {border-color:#ffe6a8}
+#siege-banner.leaving {animation:siege-out .4s ease-in both}
+.siege-hit {position:absolute; transform:translate(-50%,-50%); font:bold 1.55em/1 Georgia,serif; font-style:normal; white-space:nowrap;
+  pointer-events:none; color:#fff4d8; text-shadow:0 0 2px #5a1208, 0 0 4px #5a1208, 0 2px 0 #5a1208, 0 0 12px #e8502e;
+  animation:siege-hit 1.3s ease-out both}
+.siege-hit.hurt {color:#ffc4b0}
+.siege-hit.small {font-size:.92em; color:#ffd9a0; font-style:italic}
+/* where a shell landed is a place on the map: in a town's window, which covers the map, it means nothing */
+#stage.in-town .siege-hit {display:none}
+.siege-hit.miss {font-size:.82em; font-weight:normal; font-style:italic; color:#efe6d4; text-shadow:0 1px 2px #000, 0 0 4px #000}
+#siege-hint {position:absolute; top:calc(2% + 5.2em); left:calc(50% + 4%); transform:translateX(-50%); max-width:min(30em,64%);
+  padding:.38em 1em; border-radius:1em; background:#fff4d9f2; color:#312319; border:1px solid #543722; font-style:italic;
+  font-size:.92em; text-align:center; box-shadow:0 3px 8px #33210966; animation:siege-in .35s ease-out both}
+#stage.in-town #siege-hint {top:auto; bottom:4%; left:50%}            /* where the teaching lines stand, which a town hides */
+#siege-held {position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 0 4px #efd09699, inset 0 0 120px #0e1d1d99}
+#siege-held b, #siege-held span {position:absolute; left:50%; transform:translateX(-50%)}
+#siege-held b {bottom:19%; font-variant:small-caps; letter-spacing:.35em; font-size:1.5em; font-weight:normal; text-shadow:0 1px 3px #000, 0 0 10px #000}
+#siege-held span {bottom:calc(19% - 1.5em); font-style:italic; font-size:.9em; color:#f1e4c4; text-shadow:0 1px 3px #000}
+
+/* ---- the rival on the map: its name over it, or an arrow at the edge while it is out of sight */
+#siege-tag {position:absolute; transform:translate(-50%,-100%); text-align:center; white-space:nowrap; pointer-events:none}
+#siege-tag b {display:block; font-style:italic; font-weight:normal; font-size:.95em; color:#ffe2cc; text-shadow:0 1px 2px #000, 0 0 6px #000c}
+#siege-tag .hull {width:4.6em; height:.42em; margin:.22em auto 0; background:#0c1b1bcc; border-radius:.2em; overflow:hidden; box-shadow:0 0 0 1px #000a}
+#siege-tag .hull i {display:block; height:100%; background:#e8502e}
+#siege-tag.beaten b {color:#c9bfb0}
+#siege-arrow {position:absolute; transform:translate(-50%,-50%); display:flex; align-items:center; gap:.35em; padding:.28em .7em .28em .35em;
+  border-radius:1em; background:#5e1b12e8; border:1px solid #ffc9a0; color:#fff2d1; font-size:.85em; font-style:italic; white-space:nowrap;
+  box-shadow:0 3px 10px #0008}
+#siege-arrow svg {width:1.3em; height:1.3em; color:#ffd3a8; flex:none}
+
+@keyframes siege-in {from {opacity:0; transform:translate(-50%,-.6em)} to {opacity:1; transform:translate(-50%,0)}}
+@keyframes siege-slam {0% {opacity:0; transform:translate(-50%,0) scale(2.2)} 60% {opacity:1} 100% {opacity:1; transform:translate(-50%,0) scale(1)}}
+@keyframes siege-beat {50% {box-shadow:0 0 0 .5em #e8502e55, 0 5px 18px #21160950, inset 0 0 0 3px #4a1610, inset 0 0 0 4px #ffb08a70}}
+@keyframes siege-out {to {opacity:0; transform:translate(-50%,-.6em)}}
+@keyframes siege-hit {
+  0% {opacity:0; transform:translate(-50%,-30%) scale(2)}
+  12% {opacity:1; transform:translate(-50%,-50%) scale(1)}
+  70% {opacity:1}
+  100% {opacity:0; transform:translate(-50%,-180%) scale(.9)}
+}
+@keyframes siege-low {50% {filter:brightness(1.6)}}
+@keyframes siege-aim {50% {transform:scale(1.18); opacity:.6}}
+@keyframes siege-burn {from {box-shadow:0 0 0 1px #ff8a3d, 0 0 6px #ff6a2a66} to {box-shadow:0 0 0 1px #ffc890, 0 0 14px #ff6a2acc}}
+@keyframes siege-turn {to {transform:rotate(360deg)}}
+
+/* A small screen: everything a little smaller, the spyglass too. */
+@media (max-width:1000px), (max-height:550px) {
+  /* the top bar goes under the purse's row, the spyglass under the sound and help marks: on a small screen the
+     top row has no room for them beside each other */
+  #siege-bar, #stage:not(.in-town) #siege-bar {top:calc(2% + 3.3em); left:50%; width:min(30em,50%); padding:.25em .55em .2em; font-size:.9em}
+  #siege-bar.in-town {top:calc(2% + 3.5em)}
+  #siege-bar .range {font-size:.72em}
+  #siege-foe {top:calc(2% + 3.3em); width:clamp(100px,14%,30dvh)}
+  #siege-foe .aim {display:none}                                  /* the red mark says what is aimed at */
+  #siege-ward {width:clamp(180px,15em,30%); font-size:.82em; bottom:calc(2.9% + 3.4em)}
+  #siege-ward .row {padding:.22em .3em}
+  #siege-ward.in-town {width:34%; top:calc(2% + 9.6em)}
+  #siege-banner {font-size:.76em; top:42%}                     /* under the teaching line, which stands higher here */
+  #siege-hint {top:calc(2% + 7.6em); left:50%}
+}
+/* An upright phone: the map is a band at the top and the panels stand under it, as the town's do. */
+@media (max-width:700px) and (orientation:portrait) {
+  /* stacked under the map: the bar, then your town beside the spyglass (the rules for a small screen, above,
+     are overruled here one by one, with the same weight or more) */
+  #siege {overflow:visible}
+  #stage #siege-bar, #stage:not(.in-town) #siege-bar, #stage #siege-bar.in-town {top:calc(100% + .8em); bottom:auto; left:50%; width:96%}
+  #stage #siege-ward, #stage #siege-ward.in-town {top:calc(100% + 7.2em); bottom:auto; left:2%; right:auto; width:56%; min-width:0}
+  #stage #siege-foe {top:calc(100% + 7.2em); right:2%; width:38%}
+  #stage #siege-hint, #stage.in-town #siege-hint {top:2%; bottom:auto; left:50%; max-width:90%}
+  /* the page's 'turn your phone' line would stand under the battle's panels */
+  body:has(#stage.siege) #turn {display:none}
+}
+@media (prefers-reduced-motion: reduce) {
+  #siege-banner, #siege-banner.warn, .siege-hit, #siege-hint {animation-duration:.01s}
+  #siege-foe .spot.aimed:before, #siege-ward .row.aimed .target, #siege-ward .row.burning .badge, #siege-town .spot.burning .badge {animation:none}
+}
+
+/* the rival on the chart (siege-view.js, chartMark): a dark red diamond that beats, in the chart's own pixels */
+#chart-rival path {fill:#9a2312; stroke:#ffe6c8; stroke-width:30; stroke-linejoin:round}
+#chart-rival .pulse {fill:none; stroke:#ff5a34; stroke-width:30}

@@ -1,0 +1,25 @@
+/* The weather (21 December 2026; weather.js): its mark beside the province's name, with a tip on what it does,
+   and a line at the top of the map when it changes. */
+#atlas #weather {
+  display:inline-flex; align-items:center; gap:.25em; margin-left:auto; padding:0 .15em; pointer-events:auto;
+  font-variant:normal; font-weight:normal; font-style:italic; letter-spacing:0; font-size:.86em; color:#e7cf9c; white-space:nowrap;
+}
+#atlas #weather[hidden] {display:none}                       /* (the rule above would otherwise outweigh [hidden]) */
+#atlas #weather svg {width:1.2em; height:1.2em; color:#eec682}
+#atlas #weather.rain svg, #atlas #weather.storm svg {color:#a9d3f2}
+#atlas #weather.fog svg {color:#dfe6e4}
+#atlas #weather.storm svg {animation:wx-flicker 4s steps(1) infinite}
+@keyframes wx-flicker { 0%, 88%, 92%, 100% { color:#a9d3f2 } 90% { color:#fffbe6 } }
+#weather-note {
+  position:absolute; left:50%; top:calc(2% + 3.7em); transform:translateX(-50%); z-index:3; pointer-events:none;
+  padding:.32em 1em; border-radius:1em; background:#132b2be8; color:#f1e4c4; border:1px solid #d4a96399;
+  font:italic clamp(13px,min(1.12vw,2dvh),21px)/1.25 Georgia,"Times New Roman",serif; box-shadow:0 3px 10px #0006; white-space:nowrap;
+}
+#weather-note.going {animation:wx-note 4.2s ease-in-out both}
+@keyframes wx-note { 0% { opacity:0; translate:0 -.4em } 10%, 85% { opacity:1; translate:0 0 } 100% { opacity:0 } }
+.choosing #weather-note {display:none}
+#stage.siege #weather-note {top:calc(2% + 9.2em)}
+#stage.in-town #weather-note {top:calc(2% + 3.9em)}
+/* on a small screen the chart's row has room for the sign only; its tip still says the rest */
+@media (max-width:1000px), (max-height:550px) { #atlas #weather > span {display:none} }
+@media (prefers-reduced-motion: reduce) { #weather-note.going, #atlas #weather.storm svg {animation:none} }
