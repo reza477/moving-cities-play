@@ -91,7 +91,10 @@ var harbour = (function () {
   root.insertBefore(scenery, root.firstChild);
   root.classList.add('scened');
   function placeScenery() {
-    var W = 1672, H = 941, vw = window.innerWidth, vh = window.innerHeight;     // ford.png
+    // the title page's own size, not the window's: opened from an iPhone's Home Screen the window's height stops
+    // short of the foot of the screen, and the page is made the whole screen's height (screen.css)
+    var W = 1672, H = 941, box = scenery.parentNode.getBoundingClientRect();       // ford.png
+    var vw = box.width || window.innerWidth, vh = box.height || window.innerHeight;
     var k = Math.max(vw / W, vh / H), w = W * k, h = H * k;
     scenery.style.width = w + 'px';
     scenery.style.height = h + 'px';

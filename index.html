@@ -17,15 +17,23 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<!-- A phone's Home Screen: put there (Share, Add to Home Screen), the game opens by itself with no browser round it.
+     The manifest gives its name, its pictures and the address it starts from; the lines after it say the same to an iPhone. -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moving Cities">
+<meta name="theme-color" content="#19282a">
 <style>
   html, body { margin: 0; height: 100%; background: #19282a; overflow: hidden; }
   body { display: grid; place-items: center; font: 15px/1.4 Georgia, "Times New Roman", serif; color: #f4e6c0; }
-  /* The map keeps its 16:9 shape and fills as much of the window as it can. */
-  #stage { position: relative; width: min(100vw, 177.78dvh); height: min(100dvh, 56.25vw); }
-  /* A trial, to be judged by eye (16 December 2026): with ?wide on the address, a window
-     wider than 16:9 is filled from side to side and shows more of the land, instead of the map standing
-     between two dark bands. Cities keep their size. A window narrower than 16:9 is as before. */
-  #stage.wide { width: 100vw; }
+  /* The map fills the window, whatever its shape (since 21 December 2026; it was a 16:9 picture between dark
+     bands, which on a phone left it small). A wide window shows more land to the sides, a tall one more above
+     and below, and on a touch screen the game draws the land at a size a thumb can use (screen.js, the order
+     "shape"). screen.css, the last sheet, says where everything stands at the edges, clear of a phone's notch
+     and bars: change an edge there, not here. */
+  #stage { position: fixed; inset: 0; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; background: #19282a; }
   #stage.sliding canvas { cursor: grabbing !important; }       /* a closed hand while the map is being dragged */
   #wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; transition: opacity .6s; }
@@ -66,10 +74,6 @@
   .round.speaker { right: calc(max(1%, env(safe-area-inset-right)) + clamp(36px, 2.9vw, 46px) + 0.5vw); }
   .speaker .mute, .speaker.off .waves { display: none; }
   .speaker.off .mute { display: inline; }
-  /* A phone held upright shows the whole map, but small: say so in the dark band under it. */
-  #turn { display: none; position: fixed; left: 0; right: 0; bottom: max(8vh, env(safe-area-inset-bottom)); padding: 0 1.5em;
-          text-align: center; font-style: italic; color: #d4bb89; pointer-events: none; }
-  @media (orientation: portrait) and (max-width: 700px) { #turn { display: block; } }
   #stats { position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; background: #19282acc; color: #f4e6c0; font: 12px/1.3 ui-monospace, Menlo, monospace; display: none; white-space: pre; }
 </style>
 <link rel="stylesheet" href="harbour.css">
@@ -78,6 +82,7 @@
 <link rel="stylesheet" href="siege.css">
 <link rel="stylesheet" href="weather.css">
 <link rel="stylesheet" href="helm.css">
+<link rel="stylesheet" href="screen.css">
 </head>
 <body>
 <div id="stage">
@@ -140,7 +145,6 @@
   </button>
   <div id="stats"></div>
 </div>
-<div id="turn">Turn your phone sideways for a bigger map.</div>
 <main id="harbour" aria-labelledby="city-title">
   <div class="folio">
     <header>
@@ -170,11 +174,12 @@
 <script src="weather.js"></script>
 <script src="helm.js"></script>
 <script src="harbour.js"></script>
-<script src="Build/4ecf11c622982a487348e5918edde639.loader.js"></script>
+<script src="screen.js"></script>
+<script src="Build/0b2ff85dcac14afdce406e351eea13a7.loader.js"></script>
 <script>
   // Address options:  ?dpr=1 draws at one pixel per CSS pixel (lighter on a phone or a 4K screen); the default
   // follows the screen up to 2.  ?stats shows frame times in the corner.  ?bench tours the valley and reports.
-  // ?cities=round,beast,sky chooses which cities appear.  ?wide lets the map fill a window wider than 16:9 (a trial).
+  // ?cities=round,beast,sky chooses which cities appear.  ?safe=62,0,62,21 pretends a phone's notch and bars, ?comfort=0.6 another size for the land on a touch screen (screen.js).
   // ?mute starts without sound.  ?teach shows the teaching lines again on a computer that has been through them.
   // ?mix=river:0.2,fire:0  changes entries of the loudness table below, to try a balance.  ?only=fire plays
   // just the sounds named (the names are the entries of that table).
@@ -1240,19 +1245,28 @@
   // -------------------------------------------------------------------------------------------- the game
   createUnityInstance(canvas, {
     arguments: [],
-    dataUrl: "Build/7654dc6905cd48dfd858e32d299a5532.data.unityweb",
+    dataUrl: "Build/c2d5b495d3cb2680525fc41ddfc5578f.data.unityweb",
     frameworkUrl: "Build/a9cf57aaddb0a55bb713ce9e946b2ad1.framework.js.unityweb",
-    codeUrl: "Build/4ac34657da8a65bb04a9f8ca4c30b3e3.wasm.unityweb",
+    codeUrl: "Build/ce2327aa8a98bd06afde4b807448f51c.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Ink Valley",
     productName: "Moving Cities",
     productVersion: "0.1.0",
-    devicePixelRatio: ratio
+    devicePixelRatio: ratio,
+    // Unity's loader answers every error on the page with an alert box. An error that is not the game's own (a
+    // browser says only "Script error." of a script that is not the page's: a phone's share sheet did it on
+    // 21 December 2026, an extension can) is written down and no more. The game's own still raise the alert.
+    errorHandler: function (message) {
+      var foreign = /^Script error\.?$/i.test(String(message));
+      if (foreign) mishap('not the game: ' + message);
+      return foreign;
+    }
   }, function (progress) {
     document.querySelector('#bar i').style.width = Math.round(progress * 100) + '%';
     harbour.progress(progress);
   }).then(function (unity) {
     window.unityInstance = unity;
+    if (window.valleyScreen) window.valleyScreen.ready(unity, ratio);     // what kind of screen this is (screen.js)
     window.inkValleyLoad.seconds = (performance.now() - started) / 1000;
     window.inkValleyLoad.sinceOpening = performance.now() / 1000;
     wait.style.opacity = 0;

@@ -44,6 +44,17 @@
   70% {opacity:1}
   100% {opacity:0; transform:translate(-50%,-190%) scale(.9)}
 }
+/* A short screen (a phone on its side): the banner is a strip under the top row, on one line, so that it never
+   stands over the two that are fighting (seen on 21 December in a phone's shape: it hid the city). */
+@media (max-height:550px) {
+  #hunt-banner {min-width:0; max-width:min(30em,62%); padding:.28em 1.2em .36em}
+  #hunt-banner small {font-size:.78em; letter-spacing:.18em}
+  #hunt-banner b, #hunt-banner.warn b {font-size:1.3em; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #hunt-banner.warn small {font-size:.86em; letter-spacing:.26em}
+  #hunt-banner span {font-size:.86em}
+  #hunt-banner.warn span, #hunt-banner.chase span {display:none}
+  .hunt-hit {font-size:1.6em}
+}
 @media (prefers-reduced-motion: reduce) {
   #hunt-banner, #hunt-banner.warn, .hunt-hit {animation-duration:.01s}
 }

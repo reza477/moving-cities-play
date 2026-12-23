@@ -1,0 +1,145 @@
+/* The whole screen (21 December 2026). Asked for after the game was first opened on a real phone: "much too
+   small, with wide unused strips on both sides ... I want only the game on the entire display ... clear of the
+   notch and home indicator ... not just shrinking a desktop canvas".
+
+   The map fills the window, whatever its shape (it was a 16:9 picture between dark bands; index.html, #stage),
+   and this sheet has the last word on where everything stands at the window's edges. It is loaded after the
+   other sheets and says their edge rules again with a phone's own furniture taken into account:
+
+     --sl --st --sr --sb   how far the notch, the status bar and the home bar reach in from the left, top, right
+                           and bottom: nothing on a computer. "?safe=62,0,62,21" on the address pretends them
+                           (left, top, right, bottom), to try a phone's layout on a computer (screen.js).
+     --mark                the size of a round mark (44 pixels under a finger), --mark-gap the space between two
+     --top, --foot         where the top row and the bottom row of controls stand
+
+   The map itself runs under the notch to the very edge; only what is read or pressed keeps clear of it.
+   What is drawn where on the land (a town's window, the numbers of a fight, a rival's name) is placed by the
+   scripts from the game's own view, and needs nothing here. */
+:root {
+  --sl: env(safe-area-inset-left, 0px); --st: env(safe-area-inset-top, 0px);
+  --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px);
+}
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#stage, #stage.wide {
+  position: fixed; inset: 0; width: auto; height: auto; -webkit-user-select: none; user-select: none;
+  --mark: clamp(36px, 2.9vw, 46px); --mark-gap: .5vw;
+  --top: max(1.8%, var(--st)); --foot: max(2.9%, var(--sb));
+}
+@media (pointer: coarse) { #stage, #stage.wide { --mark: 44px; --mark-gap: 6px; } }
+
+/* ---- the marks the page draws over the map (index.html, helm.css, harbour.css) */
+#stage .arrow.west { left: max(.3%, var(--sl)); }
+#stage .arrow.east { right: max(.3%, var(--sr)); }
+#stage .arrow.north { top: max(.25%, var(--st)); }
+#stage .arrow.south { bottom: max(.25%, var(--sb)); }
+#stage #hint { bottom: calc(var(--arrow-height) + max(.65%, var(--sb))); }
+#stage .round { top: var(--top); width: var(--mark); height: var(--mark); }
+#stage .round.help { right: max(1%, var(--sr)); }
+#stage .round.speaker { right: calc(max(1%, var(--sr)) + var(--mark) + var(--mark-gap)); }
+#stage .round.helm { right: calc(max(1%, var(--sr)) + var(--n) * (var(--mark) + var(--mark-gap))); }
+#stage #mark-city { left: max(1%, var(--sl)); }
+#stage #helm-hint { bottom: calc(var(--arrow-height, 40px) + 3.6em + var(--sb)); }
+
+/* ---- the top row: the purse beside the city mark (atlas.css; it used to climb above the map in a tall window) */
+#stage #atlas #purse { top: max(2%, var(--st)); }
+#stage #atlas:not(.inside) #purse { left: calc(max(1%, var(--sl)) + var(--mark) + max(1vw, 8px)); transform: none; }
+#stage #weather-note { top: calc(max(2%, var(--st)) + 3.7em); }
+#stage #hunt-banner { top: max(13%, calc(var(--st) + 6.2em)); }
+@media (max-height: 550px) { #stage #hunt-banner { top: calc(var(--top) + var(--mark) + 4px); } }
+
+/* ---- the bottom row: the town and speed buttons at the left, the chart at the right */
+#stage #atlas #controls { left: max(var(--edge), var(--sl)); bottom: var(--foot); }
+#stage #atlas #compass { right: max(var(--edge), var(--sr)); bottom: var(--foot); }
+#stage:has(#atlas:not([hidden])) #stats { left: max(8px, var(--sl)); bottom: calc(var(--foot) + 3.4em + 10px); }
+
+/* ---- the papers: a stop's card, the town's panel, the settings and the journal */
+@media (orientation: landscape), (min-width: 701px) {
+  #stage #atlas #stop { left: calc(max(.3%, var(--sl)) + clamp(38px, 3.6vw, 56px) + 5px); bottom: max(14%, calc(var(--foot) + 4.6em)); }
+  #stage #atlas #stop.east { left: auto; right: calc(max(.3%, var(--sr)) + clamp(38px, 3.6vw, 56px) + 5px); bottom: max(21%, calc(var(--foot) + 4.6em)); }
+}
+#stage #atlas #district.left { left: max(7%, calc(var(--sl) + 6px)); }
+#stage #atlas #district.right { right: max(7%, calc(var(--sr) + 6px)); }
+#stage .helm-paper { right: max(1.7%, var(--sr)); top: calc(var(--top) + var(--mark) + 10px); }
+
+/* ---- a battle (siege.css) */
+#stage #siege-foe { right: max(1.7%, var(--sr)); }
+#stage #siege-ward { left: max(1.7%, var(--sl)); bottom: calc(var(--foot) + 3.7em); }
+#stage #siege-ward.in-town { bottom: auto; left: max(7%, calc(var(--sl) + 6px)); }
+#stage #siege-ward.in-town.right { left: auto; right: max(7%, calc(var(--sr) + 6px)); }
+
+/* ---- a small screen: a phone on its side, a small window */
+@media (max-width: 1000px), (max-height: 550px) {
+  #stage #atlas #district.left { left: max(3%, calc(var(--sl) + 4px)); }
+  #stage #atlas #district.right { right: max(3%, calc(var(--sr) + 4px)); }
+  /* the town's panel begins under the row of marks, and ends above the home bar */
+  #stage #atlas #district { top: max(11.5%, calc(var(--top) + var(--mark) + 6px)); max-height: calc(100% - max(11.5%, calc(var(--top) + var(--mark) + 6px)) - var(--foot)); }
+  /* the east card stands over the chart, which is taller than the buttons */
+  #stage #atlas #stop.east { bottom: calc(var(--foot) + min(34dvh, 19vw) * .46 + 3.4em); }
+  #stage #atlas #stop { max-height: calc(100% - var(--foot) - 4.6em - var(--top) - var(--mark) - 8px); }
+  #stage .helm-paper { box-sizing: border-box; max-height: calc(100% - var(--top) - var(--mark) - 20px - var(--foot)); }
+  #stage #siege-ward { bottom: calc(var(--foot) + 3.4em); }
+  #stage #siege-ward.in-town { bottom: auto; }
+}
+/* under a finger the buttons at the foot are taller (helm.css), and your town's list in a battle stands on them */
+@media (pointer: coarse) {
+  #stage #siege-ward { bottom: calc(var(--foot) + 64px); }
+  #stage #siege-ward.in-town { bottom: auto; }
+}
+
+/* ---- a phone held upright: the map fills it too. The purse goes under the row of marks (there is no room
+        beside them), the chart and the buttons keep the foot, and a paper is a sheet across the foot. */
+@media (max-width: 700px) and (orientation: portrait) {
+  #stage, #stage.wide { --row2: calc(var(--top) + var(--mark) + 8px); }
+  #stage #atlas #purse, #stage #atlas:not(.inside) #purse { top: var(--row2); left: max(1%, var(--sl)); transform: none; }
+  #stage #atlas #purse span span { display: none; }
+  #stage.in-town .round { top: var(--top); }
+  #stage .arrow.north { top: calc(var(--row2) + 3.3em); }
+  #stage #atlas #compass { width: clamp(110px, 36%, 150px); }
+  #stage #atlas #wet { right: 0; bottom: calc(100% + .65em); }
+  #stage #atlas #stop, #stage #atlas #stop.east {
+    top: auto; bottom: calc(var(--foot) + 8.6em); left: 50%; right: auto; transform: translateX(-50%);
+    width: 94%; max-width: none; max-height: 34%;
+  }
+  #stage #atlas #district, #stage #atlas #district.left, #stage #atlas #district.right {
+    top: auto; bottom: var(--foot); left: 50%; right: auto; transform: translateX(-50%);
+    width: 94%; min-width: 0; max-height: 40%;
+  }
+  #stage #atlas #saying { max-width: 60%; font-size: 12px; }
+  /* the teaching line stands over the chart and the buttons, not behind them */
+  #stage #hint, #stage:has(#atlas:not([hidden])) #hint { left: 6%; right: 6%; bottom: calc(var(--foot) + 134px); }
+  #stage #helm-hint { bottom: calc(var(--foot) + 134px + 3.4em); }
+  #stage #hunt-banner { top: calc(var(--row2) + 4.8em); }
+  #stage #weather-note, #stage.siege #weather-note, #stage.in-town #weather-note { top: calc(var(--row2) + 3.3em); }
+  #stage .helm-paper { position: absolute; left: max(3%, var(--sl)); right: max(3%, var(--sr)); width: auto; }
+  /* a battle: the bar under the purse, the spyglass under the bar, your town's list over the buttons */
+  #stage #siege { overflow: hidden; }
+  #stage #siege-bar, #stage:not(.in-town) #siege-bar, #stage #siege-bar.in-town { top: calc(var(--row2) + 3.3em); bottom: auto; left: 50%; width: 96%; }
+  #stage #siege-foe { top: calc(var(--row2) + 9.4em); right: max(2%, var(--sr)); width: 32%; }
+  #stage #siege-ward, #stage #siege-ward.in-town, #stage #siege-ward.in-town.right {
+    top: auto; bottom: calc(var(--foot) + 4.8em); left: max(2%, var(--sl)); right: auto; width: 56%; min-width: 0;
+  }
+  #stage #siege-hint, #stage.in-town #siege-hint { top: auto; bottom: 31%; left: 50%; max-width: 90%; }
+  #stage #siege-banner { top: 36%; }
+}
+
+/* ---- opened from an iPhone's Home Screen (screen.js marks the page "alone"): the page's own measure of the
+        screen stops short of its foot by the height of the status bar (812 of 874 on the phone tried), though
+        the whole screen is the page's. 100vh is the whole of it. */
+html.alone, html.alone body { height: 100vh; }
+html.alone #stage, html.alone #stage.wide, html.alone #harbour { bottom: auto; height: 100vh; }
+html.alone #harbour::before { bottom: auto; height: 100vh; }
+
+/* ---- the whole screen itself (screen.js): how to get it, said where it is not in the way */
+#turn { display: none !important; }                 /* "turn your phone sideways": upright fills the screen now */
+#screen-note {
+  margin: 0 auto; max-width: 32em; padding: 0 1.2em; text-align: center; color: #fff2d1;
+  font: italic clamp(12px, .35vw + 1.5dvh, 16px)/1.3 Georgia, "Times New Roman", serif;
+  text-shadow: 0 1px 2px #0b1a1c, 0 0 6px #0b1a1c, 0 0 12px #0b1a1c;
+}
+#screen-note b { font-style: normal; white-space: nowrap; }
+.helm-paper .screen-how {
+  margin: .5em 0 .1em; padding: .5em .7em; border: 1px dashed #a77940; border-radius: .3em;
+  background: #fff6dc; color: #5a3a1f; font-style: italic; font-size: .92em;
+}
+.helm-paper .screen-how b { font-style: normal; }
