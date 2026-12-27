@@ -43,10 +43,16 @@
   #bar i { display: block; height: 100%; width: 0; background: #d4bb89; transition: width .2s; }
   #fail { display: none; max-width: 34em; padding: 1em; }
   /* The teaching line: one short line that stays until the player has done that one thing
-     (docs/pc/first-minutes.md). It keeps clear of the arrows at the sides. */
-  #hint { position: absolute; left: 9%; right: 9%; bottom: 4%; text-align: center; font-style: italic;
-          font-size: clamp(12px, min(1.75vw, 3.1dvh), 40px);    /* about a fifty-seventh of the map's width, whatever the window */
-          color: #3a281c; text-shadow: 0 0 3px #faf0d6, 0 0 5px #faf0d6, 0 0 5px #faf0d6, 0 0 10px #faf0d6, 0 0 16px #faf0d6; pointer-events: none; opacity: 0; transition: opacity .45s; }
+     (docs/pc/first-minutes.md). Since 26 December 2026 it is written on a slip of parchment, as the helm's and
+     the battle's lines are: ink straight on the painted land was lost over forest, water and fire, and on a
+     phone it was twelve pixels high. Where it stands at the window's foot is said in screen.css. */
+  #hint { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); box-sizing: border-box;
+          width: max-content; max-width: min(34em, 82%); padding: .32em 1.05em .4em; border-radius: 1.1em;
+          text-align: center; font-style: italic; line-height: 1.25;
+          font-size: clamp(15px, min(1.3vw, 2.4dvh), 24px);
+          color: #312319; background: #fff4d9f2; border: 1px solid #543722; box-shadow: 0 3px 8px #33210966;
+          pointer-events: none; opacity: 0; transition: opacity .45s; }
+  #hint:empty { visibility: hidden; }
   /* Marks the page draws over the map: an arrow at each side where the land goes on, a speaker and a "?".
      While a finger or the mouse is down on the map they let it through, so a drag never catches on one. */
   .mark { position: absolute; box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0;
@@ -82,6 +88,7 @@
 <link rel="stylesheet" href="siege.css">
 <link rel="stylesheet" href="weather.css">
 <link rel="stylesheet" href="helm.css">
+<link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="screen.css">
 </head>
 <body>
@@ -130,7 +137,7 @@
       <path class="mute" d="M24 16.5 L30 23.5 M30 16.5 L24 23.5" fill="none" stroke="#3a281c" stroke-width="1.8" stroke-linecap="round"/>
     </svg>
   </button>
-  <button id="mark-help" class="mark round help" type="button" tabindex="-1" aria-label="Show the hints again" data-tip="First steps||Show the teaching lines again from the start.">
+  <button id="mark-help" class="mark round help" type="button" tabindex="-1" aria-label="Help: what everything is" data-tip="Help||What every control is, how to play, and the first steps again.">
     <svg viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r="16" fill="#f7ecd2" fill-opacity=".93" stroke="#3a281c" stroke-width="1.6"/>
       <text x="20" y="27.2" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="bold" font-size="21" fill="#3a281c">?</text>
@@ -165,6 +172,7 @@
     </footer>
   </div>
 </main>
+<script src="touch.js"></script>
 <script src="plots.js"></script>
 <script src="stores.js"></script>
 <script src="atlas.js"></script>
@@ -174,6 +182,7 @@
 <script src="weather.js"></script>
 <script src="helm.js"></script>
 <script src="harbour.js"></script>
+<script src="guide.js"></script>
 <script src="screen.js"></script>
 <script src="Build/0b2ff85dcac14afdce406e351eea13a7.loader.js"></script>
 <script>
@@ -219,19 +228,25 @@
   var west = document.querySelector('#go-west'), east = document.querySelector('#go-east');
   var north = document.querySelector('#go-north'), south = document.querySelector('#go-south');
   var help = document.querySelector('#mark-help'), speaker = document.querySelector('#mark-sound');
-  var fingers = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  // The words fit what the player holds (touch.js): a finger taps and has no keys; a mouse clicks and has.
+  var say = window.valleyTouch ? window.valleyTouch.say : function (mouse) { return mouse; };
   // With the menu's journey (the town, its buildings and the supplies) the lines also teach the round of the
   // game: collect at a stop, then build or give orders at home (the interface pass of 20 December 2026).
   function journey() { return !!(window.valleyAtlas && window.valleyAtlas.active); }
   var LINES = {
     choose: function () { return 'Choose a city.'; },
-    send: function () { return 'Choose open ground or a gold dot.'; },
+    // (it said "Choose open ground or a gold dot": true, but it named neither what to do nor what would happen)
+    send: function () { return say('Click the land or a gold dot: your city goes there.', 'Tap the land or a gold dot: your city goes there.'); },
     collect: function () { return 'Arrived. Collect the supplies on the card.'; },
-    look: function () { return 'Drag the map or use the arrows.'; },
-    town: function () { return journey() ? 'Use the lens or Town (T) to look inside.' : (fingers ? 'Double-tap a city to look inside.' : 'Double-click a city to look inside.'); },
-    home: function () { return 'Open your town (T) to spend what you carry.'; },
+    look: function () { return say('Drag the map or use the arrows.', 'Drag the map to look around.'); },
+    town: function () {
+      return journey() ? say('Use the lens or Town (T) to look inside.', 'Tap Town to look inside your city.')
+                       : say('Double-click a city to look inside.', 'Double-tap a city to look inside.');
+    },
+    home: function () { return say('Open your town (T) to spend what you carry.', 'Open your town to spend what you carry.'); },
     build: function () { return 'Pick a building, then give it an order.'; },
-    last: function () { return journey() ? 'Gather on the road, build at home: that is the journey.' : 'That is all for now: a country to travel in.'; }
+    // (the lines end here: say where help is from now on)
+    last: function () { return journey() ? 'Gather on the road, build at home: that is the journey. The ? at the top names everything.' : 'That is all for now: a country to travel in.'; }
   };
   var TOWN_LINES = { build: 1, last: 1 };           // the lines that belong inside the town, in its panel
   var lesson = { on: false, did: {}, chosen: '', town: false, shows: '', rings: -1, swap: 0, lastFrom: 0, lastTo: 0 };
@@ -301,14 +316,19 @@
     else if (a[0] === 'town') { lesson.town = a[1] === '1'; if (lesson.town) d.town = true; }
     teach();
   });
-  // A finger where a mouse was expected (a laptop with a touch screen): say "Double-tap" from then on.
-  window.addEventListener('touchstart', function () { if (!fingers) { fingers = true; teach(); } }, { passive: true });
+  // A finger where a mouse was expected (a laptop with a touch screen), or the other way: the words follow.
+  if (window.valleyTouch) window.valleyTouch.watch(function () { teach(); });
 
-  // The "?" starts the lines again from the beginning.
-  help.addEventListener('pointerdown', function (e) { e.preventDefault(); });
-  help.addEventListener('click', function () {
+  // The lines again from the beginning. Until 26 December 2026 this was all the "?" did, and a player who
+  // pressed it saw nothing happen but a line change at the foot of the map. The "?" now opens the guide
+  // (guide.js: every control named, and how to play, on one sheet), and the guide has a button for this.
+  window.valleyFirstSteps = function () {
     lesson.on = true; lesson.did = {}; lesson.lastFrom = lesson.lastTo = 0; lesson.shows = null;
     teach();
+  };
+  help.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  help.addEventListener('click', function () {
+    if (window.valleyGuide) window.valleyGuide.toggle(); else window.valleyFirstSteps();
   });
 
   // An arrow at each side of the view, wherever the land goes on that way. A click slides the map about a

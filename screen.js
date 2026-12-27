@@ -70,11 +70,12 @@
   var panel = document.getElementById('helm-settings');
   if (panel) {
     var before = panel.querySelector('h3');
+    var switches = panel.querySelector('.switches');          // (helm.js: the block the switches stand in)
     if (can()) {
       var line = document.createElement('div');
       line.className = 'line';
       line.innerHTML = '<span>Whole screen</span><button type="button" id="screen-fill"></button>';
-      panel.insertBefore(line, before);
+      if (switches) switches.appendChild(line); else before.parentNode.insertBefore(line, before);
       var button = line.querySelector('button');
       var draw = function () { button.textContent = on() ? 'On' : 'Off'; button.setAttribute('aria-pressed', String(on())); };
       button.addEventListener('click', function () { var want = !on(); store('screen', want ? 'on' : 'off'); fill(want); });
@@ -84,7 +85,7 @@
       var how = document.createElement('p');
       how.className = 'screen-how';
       how.innerHTML = HOW;
-      panel.insertBefore(how, before);
+      before.parentNode.insertBefore(how, before);
     }
   }
   // On the title page, under the way in: the same line, for an iPhone in Safari only. Not during play.
@@ -98,14 +99,11 @@
     }
   }
 
-  // Under a finger there is no Space key: where the page says to press it (helm.js, siege-view.js), say what a
-  // finger does instead.
+  // Under a finger there is no Space key. (The pause plate says what a finger does by itself since 26 December
+  // 2026: helm.js and touch.js. This is the battle's own plate, shown only if the helm is not there.)
   if (coarse) {
-    [['#helm-paused span', 'Tap the pause button again to go on · the view can still be moved, and orders given'],
-     ['#siege-held span', 'Tap the pause button again to go on']].forEach(function (pair) {
-      var line = document.querySelector(pair[0]);
-      if (line) line.textContent = pair[1];
-    });
+    var held = document.querySelector('#siege-held span');
+    if (held) held.textContent = 'Tap the pause button again to go on';
   }
 
   // A phone's own gestures must not take the page: no pinching the whole page larger (the game has its own

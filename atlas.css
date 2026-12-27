@@ -234,6 +234,8 @@
 #atlas .lot.ready:not(.built) b {animation:ready 2.2s ease-in-out infinite}
 @keyframes ready {50% {box-shadow:0 0 0 3px #ffe3a2,0 0 14px 4px #ffd27a; background:#fff1c8}}
 #atlas .entry.ready em {color:#2f6a4e; font-weight:bold}
+/* (on the chosen row, which is dark green, that green could not be read: 26 December 2026) */
+#atlas .entry.ready[aria-pressed=true] em {color:#ffe3a2}
 /* The town's line of the teaching, at the foot of the town's panel (below everything, so that its coming
    and going never moves a row that the pointer is aiming at). */
 #atlas #lesson-tip {margin:.8em 0 0; padding:.45em .7em; border:1px dashed #a77940; border-radius:.3em;

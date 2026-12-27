@@ -55,6 +55,14 @@
   #hunt-banner.warn span, #hunt-banner.chase span {display:none}
   .hunt-hit {font-size:1.6em}
 }
+/* A narrow screen (a phone held upright): the same strip, so that a fight's title is not three lines of large
+   letters over the land (26 December 2026). */
+@media (max-width:700px) and (orientation:portrait) {
+  #hunt-banner {min-width:0; width:max-content; max-width:92%; padding:.34em 1.1em .42em}
+  #hunt-banner b, #hunt-banner.warn b {font-size:1.3em; margin:0}
+  #hunt-banner.warn small {font-size:.86em; letter-spacing:.26em}
+  #hunt-banner span {font-size:.88em}
+}
 @media (prefers-reduced-motion: reduce) {
   #hunt-banner, #hunt-banner.warn, .hunt-hit {animation-duration:.01s}
 }

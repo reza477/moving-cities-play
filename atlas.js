@@ -54,7 +54,7 @@
   let saved, key, world, plots, family, city, frameBox, focus = -1, destination = -1, dismissed = false;
   let previous = '', inTown = false, lastSpeech = '', lastWait = '', lastScale = 0, lastWidth = 0, lastSide = '', endNotice = 0;
   let shownStock = null, collectReady = false, wasMoving = false, cardEast = false, nextPlace = 0, view = null, here = null, fastNow = false;
-  let frameEdge, shade, herdBox, herdNodes = [], lastHerd = null, chartSite = -2;
+  let frameEdge, shade, herdBox, herdNodes = [], lastHerd = null, chartSite = -2, tidy = 0;
   const lots = [], buttons = [];
   const numerals = ['+', 'I', 'II', 'III'];
   const chart = $('chart'), square = $('square'), district = $('district'), speech = $('saying');
@@ -457,6 +457,16 @@
         if (destination!==site || moving || !saved.collect(where.id,Date.now()))return;
         write();cue('collect');learn('collected');depot(site,moving,Date.now());
         journal('collect','Collected '+describe(saved.haul(where.id))+' at '+where.label+'.');
+        // On a small screen the card, its work done, covered a third of the land until its cross was found
+        // (26 December 2026): there it puts itself away once the load has been seen to go aboard. Tapping the
+        // stop's gold dot shows it again.
+        clearTimeout(tidy);
+        if (window.matchMedia && matchMedia('(max-width:1000px), (max-height:550px)').matches)
+          tidy=setTimeout(()=>{
+            // (a mouse resting on the card is a player reading it; a finger leaves ":hover" behind on what it last touched)
+            const reading=!(window.valleyTouch && window.valleyTouch.on) && $('stop').matches(':hover');
+            if (destination===site && !$('stop').hidden && !reading) $('drop').click();
+          },2600);
       };
       lastWait=stamp;
     }

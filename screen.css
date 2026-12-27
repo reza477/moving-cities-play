@@ -33,13 +33,21 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; to
 #stage .arrow.east { right: max(.3%, var(--sr)); }
 #stage .arrow.north { top: max(.25%, var(--st)); }
 #stage .arrow.south { bottom: max(.25%, var(--sb)); }
-#stage #hint { bottom: calc(var(--arrow-height) + max(.65%, var(--sb))); }
+/* the teaching line, and the pause plate, which takes its place while the game is held (index.html, helm.css):
+   over the arrow at the foot, in the middle */
+#stage #hint, #stage:has(#atlas:not([hidden])) #hint, #stage #helm-paused p, #stage #guide .bar {
+  left: 50%; right: auto; bottom: calc(var(--arrow-height) + max(.65%, var(--sb)) + .25em);
+}
+/* (its size is said here too: atlas.css gives the line a size of its own on a journey, which on a phone came to
+   twelve pixels) */
+#stage #hint, #stage:has(#atlas:not([hidden])) #hint { font-size: clamp(15px, min(1.3vw, 2.4dvh), 24px); }
+.big-words #stage #hint, .big-words #stage:has(#atlas:not([hidden])) #hint { font-size: clamp(17px, min(1.55vw, 2.8dvh), 28px); }
 #stage .round { top: var(--top); width: var(--mark); height: var(--mark); }
 #stage .round.help { right: max(1%, var(--sr)); }
 #stage .round.speaker { right: calc(max(1%, var(--sr)) + var(--mark) + var(--mark-gap)); }
 #stage .round.helm { right: calc(max(1%, var(--sr)) + var(--n) * (var(--mark) + var(--mark-gap))); }
 #stage #mark-city { left: max(1%, var(--sl)); }
-#stage #helm-hint { bottom: calc(var(--arrow-height, 40px) + 3.6em + var(--sb)); }
+#stage #helm-hint { bottom: calc(var(--arrow-height, 40px) + 4.1em + var(--sb)); }
 
 /* ---- the top row: the purse beside the city mark (atlas.css; it used to climb above the map in a tall window) */
 #stage #atlas #purse { top: max(2%, var(--st)); }
@@ -85,7 +93,46 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; to
 @media (pointer: coarse) {
   #stage #siege-ward { bottom: calc(var(--foot) + 64px); }
   #stage #siege-ward.in-town { bottom: auto; }
+  /* A finger drags the map: the four arrows at the edges were a mouse's, and on a phone they stood in the
+     picture, under the teaching line and between the marks, to be caught by a thumb (26 December 2026). */
+  #stage .arrow { display: none; }
+  /* with the arrow gone the line stands in the foot's own row, between the buttons and the chart */
+  #stage #hint, #stage:has(#atlas:not([hidden])) #hint, #stage #helm-paused p, #stage #guide .bar {
+    bottom: calc(var(--foot) + 2px); max-width: min(34em, calc(100% - 2 * (max(var(--edge, 1.7%), var(--sl)) + 13.2em + 14px)));
+  }
+  #stage #helm-hint { bottom: calc(var(--foot) + 66px); }
 }
+/* a small phone on its side: no room between the buttons and the chart, so the line stands over the row */
+@media (pointer: coarse) and (max-width: 760px) and (orientation: landscape) {
+  #stage #hint, #stage:has(#atlas:not([hidden])) #hint, #stage #helm-paused p, #stage #guide .bar { bottom: calc(var(--foot) + 62px); max-width: 84%; }
+  #stage #helm-hint { bottom: calc(var(--foot) + 62px + 3.6em); }
+}
+
+/* ---- a press is answered at once: whatever can be pressed darkens under the finger or the mouse while it is
+        down (a filter, since many of these are placed by their transform). Nothing on the page did, but the
+        way in on the title page: on a phone a tap on Town or on a mark gave no sign until the game had answered. */
+#stage .mark:active svg, #atlas button:active, .helm-paper button:active, #guide button:active,
+#siege button:active, #harbour .family button:active { filter: brightness(.86) saturate(1.1); }
+#atlas #controls button:active, #siege-bar .hold:active { filter: brightness(1.35); }
+
+/* ---- a tap on the land that sends the city is answered where it fell (touch.js): two rings open on the ground,
+        flat as the land's own rings are, and are gone in under a second */
+#stage .tap-answer { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+#stage .tap-answer::before, #stage .tap-answer::after {
+  content: ""; position: absolute; left: -44px; top: -22px; width: 88px; height: 44px; box-sizing: border-box; border-radius: 50%;
+  border: 3px solid #fff3c4; box-shadow: 0 0 0 1.5px #36281cb3, inset 0 0 0 1px #36281c73; opacity: 0;
+  animation: tap-answer .62s cubic-bezier(.2, .7, .3, 1) both;
+}
+#stage .tap-answer::after { animation-delay: .15s; }
+@keyframes tap-answer { 0% { opacity: .95; transform: scale(.28); } 70% { opacity: .55; } 100% { opacity: 0; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { #stage .tap-answer { display: none; } }
+.less-motion #stage .tap-answer { display: none; }
+
+/* ---- one voice at a time: the first steps' line keeps quiet while something else has the word (a fight, a
+        battle with its own lines, a pause, a sheet being read). It had stood through all of them. */
+#stage.paused #hint, #stage.siege #hint, #stage.fighting #hint, #stage.guiding #hint,
+#stage:has(.helm-paper:not([hidden])) #hint { opacity: 0 !important; }
+#stage.paused #helm-hint, #stage.fighting #helm-hint, #stage.guiding #helm-hint { display: none; }
 
 /* ---- a phone held upright: the map fills it too. The purse goes under the row of marks (there is no room
         beside them), the chart and the buttons keep the foot, and a paper is a sheet across the foot. */
@@ -106,9 +153,13 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; to
     width: 94%; min-width: 0; max-height: 40%;
   }
   #stage #atlas #saying { max-width: 60%; font-size: 12px; }
-  /* the teaching line stands over the chart and the buttons, not behind them */
-  #stage #hint, #stage:has(#atlas:not([hidden])) #hint { left: 6%; right: 6%; bottom: calc(var(--foot) + 134px); }
-  #stage #helm-hint { bottom: calc(var(--foot) + 134px + 3.4em); }
+  /* the teaching line stands over the chart and the buttons, not behind them; the pause plate under the purse,
+     since the foot of an upright phone is where a place's card comes up */
+  #stage #hint, #stage:has(#atlas:not([hidden])) #hint, #stage #guide .bar { bottom: calc(var(--foot) + 134px); max-width: 90%; }
+  #stage #helm-paused p { top: calc(var(--row2) + 3.5em); bottom: auto; max-width: 90%; }
+  #stage #helm-hint { bottom: calc(var(--foot) + 134px + 4.4em); max-width: 90%; }
+  /* in a town the foot is the town's list: the guide's two buttons stand between the window and the list */
+  #stage.in-town #guide .bar { bottom: calc(var(--foot) + 41%); }
   #stage #hunt-banner { top: calc(var(--row2) + 4.8em); }
   #stage #weather-note, #stage.siege #weather-note, #stage.in-town #weather-note { top: calc(var(--row2) + 3.3em); }
   #stage .helm-paper { position: absolute; left: max(3%, var(--sl)); right: max(3%, var(--sr)); width: auto; }

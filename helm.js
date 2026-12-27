@@ -35,6 +35,9 @@
     return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICON[name] + '</svg>';
   }
   function order(text) { try { if (window.unityInstance) window.unityInstance.SendMessage('Valley', 'Command', text); } catch (e) { /* not there */ } }
+  // the words fit what the player holds: a finger has no keys (touch.js)
+  function say(mouse, touch) { return window.valleyTouch ? window.valleyTouch.say(mouse, touch) : mouse; }
+  function fingers() { return !!(window.valleyTouch && window.valleyTouch.on); }
   function siegeOrder(text) { try { if (window.unityInstance) window.unityInstance.SendMessage('Valley', 'Siege', text); } catch (e) { /* not there */ } }
   var active = false;
   function choosing() { return document.body.classList.contains('choosing'); }
@@ -59,8 +62,20 @@
   var paused = false, huntFight = false, huntSince = 0, pausedBySettings = false;
   var veil = document.createElement('div');
   veil.id = 'helm-paused'; veil.hidden = true;
-  veil.innerHTML = '<b>Paused</b><span>Space to go on · the view can still be moved, and orders given</span>';
+  // (26 December 2026: the word and its line were written straight on the land near the foot of the map, where
+  // on a phone they ran under the chart and through the teaching line. They are a plate now, and the line says
+  // how to go on with what the player has, or that it is the settings or the guide that hold the game.)
+  veil.innerHTML = '<p><b>Paused</b><span></span></p>';
   stage.appendChild(veil);
+  var heldBy = '';
+  function pauseLine() {
+    veil.querySelector('span').textContent =
+      heldBy === 'settings' ? 'The game waits while the settings are open.' :
+      heldBy === 'guide' ? 'The game waits while you read.' :
+      say('Space to go on. You can still look around and give orders.', 'Tap \u25B6 to go on. You can still look around and give orders.');
+  }
+  pauseLine();
+  if (window.valleyTouch) window.valleyTouch.watch(pauseLine);
   var pauseButton = null;
   function placePauseButton() {
     var controls = document.querySelector('#atlas #controls');
@@ -80,38 +95,69 @@
     if (on && (!active || choosing() || huntFight)) return;
     paused = on;
     pausedBySettings = false;                    // (open() sets it again when it is the settings that hold the game)
+    heldBy = ''; pauseLine();
     siegeOrder('hold:' + (on ? 1 : 0));
     veil.hidden = !on;
     stage.classList.toggle('paused', on);
     if (pauseButton) { pauseButton.innerHTML = svg(on ? 'play' : 'pause'); pauseButton.classList.toggle('on', on); pauseButton.setAttribute('aria-label', on ? 'Go on' : 'Pause'); }
     if (on) taught('pause');
   }
-  window.valleyPause = { get on() { return paused; }, set: setPause, toggle: function () { setPause(!paused); } };
+  window.valleyPause = {
+    get on() { return paused; }, set: setPause, toggle: function () { setPause(!paused); },
+    // hold the game for a sheet the player is reading (the guide), and let it go again: nothing is done if the
+    // player had paused already, so that closing the sheet does not start a game they had stopped
+    read: function (what, on) {
+      if (on) { if (paused) return false; setPause(true); if (!paused) return false; heldBy = what; pauseLine(); return true; }
+      if (paused && heldBy === what) setPause(false);
+      return false;
+    }
+  };
   new MutationObserver(function () { if (choosing() && paused) setPause(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   // ------------------------------------------------------------------------------------------------ settings
   var panel = document.createElement('section');
   panel.id = 'helm-settings'; panel.className = 'helm-paper'; panel.hidden = true;
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Settings');
+  // what a finger does, shown in place of the keys on a touch screen (26 December 2026: a phone was shown twelve
+  // lines of keys it has not got)
+  var TOUCH = [
+    ['Tap the land or a gold dot', 'send your city there'], ['Tap a small city', 'give chase'],
+    ['Drag', 'look around'], ['Tap the chart', 'look anywhere on it'],
+    ['Tap Town, or the lens by your city', 'your town; the \u00D7 brings you back'],
+    ['Spread two fingers on a city', 'look inside it; pinch to come out'],
+    ['In a battle', 'tap their buildings to aim; tap your fires to send crews; hold a finger on one to call a crew back']
+  ];
   var KEYS = [
     ['Click the land or a gold dot', 'send your city there'], ['Click a small city', 'give chase'],
     ['Drag, wheel, arrows or W A S D', 'look around'], ['T', 'your town, and back'], ['H', 'find your city'],
     ['C', 'collect supplies at a stop'], ['Space or P', 'pause, and go on'], ['F', 'four times as fast, and back'],
-    ['J', 'the journal'], ['M', 'sound on or off'], ['Esc', 'close a window, or let go of the city'],
+    ['J', 'the journal'], ['M', 'sound on or off'], ['?', 'what everything is'], ['Esc', 'close a window, or let go of the city'],
     ['In a battle', 'click their buildings to aim; click your fires to send crews']
   ];
-  panel.innerHTML = '<button type="button" class="shut" aria-label="Close settings">×</button>' +
-    '<small>Settings</small><h2>Your journey</h2>' +
-    '<label class="line"><span>Loudness</span><input id="helm-volume" type="range" min="0" max="100" step="5"><output></output></label>' +
+  // (the switches stand in one block, "switches", which a wide and low screen lays out in two columns: helm.css)
+  // (the heading and the cross are a head that keeps its place; what is under it, "body", is read down: helm.css)
+  panel.innerHTML = '<header><div><small>Settings</small><h2>Your journey</h2></div>' +
+    '<button type="button" class="shut" aria-label="Close settings">×</button></header>' +
+    '<div class="body"><div class="switches">' +
+    '<label class="line wide"><span>Loudness</span><input id="helm-volume" type="range" min="0" max="100" step="5"><output></output></label>' +
     '<div class="line"><span>Weather</span><button type="button" data-set="weather"></button></div>' +
     '<div class="line"><span>Sound of the weather</span><button type="button" data-set="weather-sound"></button></div>' +
     '<div class="line"><span>Rival cities</span><button type="button" data-set="rivals"></button></div>' +
-    '<div class="line"><span>Tips under the pointer</span><button type="button" data-set="tips"></button></div>' +
+    '<div class="line for-mouse"><span>Tips under the pointer</span><button type="button" data-set="tips"></button></div>' +
     '<div class="line"><span>Larger words</span><button type="button" data-set="big"></button></div>' +
     '<div class="line"><span>Less motion</span><button type="button" data-set="still"></button></div>' +
-    '<h3>Keys</h3><dl>' + KEYS.map(function (k) { return '<dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd>'; }).join('') + '</dl>' +
-    '<button type="button" class="seal" id="helm-teach">Show the first steps again</button>';
+    '</div>' +
+    '<h3 class="ways"></h3><dl class="ways"></dl>' +
+    '<button type="button" class="seal" id="helm-teach">Show the first steps again</button></div>';
   stage.appendChild(panel);
+  function drawWays() {
+    var touch = fingers();
+    panel.querySelector('h3.ways').textContent = touch ? 'By touch' : 'Keys';
+    panel.querySelector('dl.ways').innerHTML = (touch ? TOUCH : KEYS).map(function (k) { return '<dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd>'; }).join('');
+    panel.classList.toggle('by-touch', touch);
+  }
+  drawWays();
+  if (window.valleyTouch) window.valleyTouch.watch(drawWays);
   var SETTINGS = {
     weather: { get: function () { return !window.valleyWeather || window.valleyWeather.enabled; }, set: function (on) { if (window.valleyWeather) window.valleyWeather.enable(on); } },
     'weather-sound': { get: function () { return !window.valleyWeather || window.valleyWeather.sounding; }, set: function (on) { if (window.valleyWeather) window.valleyWeather.sound(on); } },
@@ -154,8 +200,8 @@
   });
   panel.querySelector('#helm-teach').addEventListener('click', function () {
     close();
-    var help = document.getElementById('mark-help');
-    if (help) help.click();
+    // (the "?" opens the guide since 26 December 2026; the first steps are the page's own: index.html)
+    if (window.valleyFirstSteps) window.valleyFirstSteps();
   });
   panel.querySelector('.shut').addEventListener('click', function () { close(); });
   gear.addEventListener('click', function () { open(panel.hidden ? panel : null); });
@@ -165,8 +211,9 @@
   var journal = document.createElement('section');
   journal.id = 'helm-journal'; journal.className = 'helm-paper'; journal.hidden = true;
   journal.setAttribute('aria-label', 'Journal');
-  journal.innerHTML = '<button type="button" class="shut" aria-label="Close the journal">×</button><small>Journal</small><h2>This journey</h2>' +
-    '<ol></ol><p class="empty">Nothing has happened yet. Travel, collect, build, hunt.</p>';
+  journal.innerHTML = '<header><div><small>Journal</small><h2>This journey</h2></div>' +
+    '<button type="button" class="shut" aria-label="Close the journal">×</button></header>' +
+    '<div class="body"><ol></ol><p class="empty">Nothing has happened yet. Travel, collect, build, hunt.</p></div>';
   stage.appendChild(journal);
   var entries = [];
   function ago(t) {
@@ -186,7 +233,7 @@
       if (entries.length > 40) entries.pop();
       book.classList.add('fresh');
       if (!journal.hidden) drawJournal();
-      if (entries.length === 1) hint('journal', 'J opens your journal: what has happened on this journey.', 7);
+      if (entries.length === 1) hint('journal', say('J opens your journal: what has happened on this journey.', 'The book at the top is your journal: what has happened on this journey.'), 7);
     },
     get entries() { return entries.slice(); }
   };
@@ -203,10 +250,11 @@
     // The settings hold the game while they are open, as a game's menu does, so that nothing burns while the
     // sound is turned down; closed, the game goes on, unless the player paused or went on meanwhile. The journal
     // does not hold it: it is read on the move.
-    if (which === panel && !paused) { setPause(true); pausedBySettings = paused; }
+    if (which === panel && !paused) { setPause(true); pausedBySettings = paused; if (paused) { heldBy = 'settings'; pauseLine(); } }
     else if (which !== panel && pausedBySettings) setPause(false);
   }
   function close() { open(null); }
+  window.valleyHelm = { close: close, get reading() { return !panel.hidden || !journal.hidden; } };
 
   // ------------------------------------------------------------------------------------------------ teaching
   var told = {};
@@ -273,7 +321,10 @@
     var settled = Date.now() - journeyStart > 9000 && !stage.classList.contains('siege');
     if (settled && view && !told.hunt && herd.some(function (q) {
       return q.kind !== 'rumour' && Math.abs(q.x - view.x) < view.w * 0.42 && Math.abs(q.y - view.y) < view.h * 0.42;
-    })) hint('hunt', 'Small cities roam the land: click one and your city gives chase. What it carries comes aboard.', 9);
-    if (settled && Date.now() - journeyStart > 150000) hint('pause', 'Space pauses the game. You can still look around and give orders.', 7);
+    })) hint('hunt', say('Small cities roam the land: click one and your city gives chase. What it carries comes aboard.',
+                         'Small cities roam the land: tap one and your city gives chase. What it carries comes aboard.'), 9);
+    if (settled && Date.now() - journeyStart > 150000)
+      hint('pause', say('Space pauses the game. You can still look around and give orders.',
+                        'The button beside the speed pauses the game. You can still look around and give orders.'), 7);
   }, 1500);
 }());

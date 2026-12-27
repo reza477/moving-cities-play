@@ -40,6 +40,8 @@
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function tip(name, key, line) { return [name, key || '', line || ''].join('|'); }
+  // the words fit what the player holds: a finger has neither keys nor a right button (touch.js)
+  function say(mouse, touch) { return window.valleyTouch ? window.valleyTouch.say(mouse, touch) : mouse; }
   var ROLE_ID = S.ROLES.map(function (r) { return r.id; });
 
   var box = document.createElement('div');
@@ -189,7 +191,8 @@
     $('.mine .who').textContent = town.title;
     $('.theirs .who').textContent = foe.name;
     show('warn', 'A rival city', foe.name, 'It is coming for your city. Meet it, or keep away.', 4200);
-    if (!taught.hold) hint('hold', 'Space holds the battle: everything stops while you think.', 7);
+    if (!taught.hold) hint('hold', say('Space holds the battle: everything stops while you think.',
+                                       'The pause button holds the battle: everything stops while you think.'), 7);
   }
 
   function sendPlots() {
@@ -393,7 +396,8 @@
     st.clock = S.ROUND + 2;          // a little longer before the first volley, to read the field and aim
     siege('mode:fight');
     show('warn', 'Battle', (st.mine.name || 'Your city') + ' against ' + foe.name, 'Aim, steer, and keep your town from burning.', 3000);
-    if (!taught.aim) hint('aim', 'Click one of their buildings in the spyglass to aim your volley.', 0);
+    if (!taught.aim) hint('aim', say('Click one of their buildings in the spyglass to aim your volley.',
+                                     'Tap one of their buildings in the spyglass to aim your volley.'), 0);
   }
 
   function volley() {
@@ -434,7 +438,9 @@
     if (r.lit) number(r.fire > 1 ? 'ablaze' : 'fire', x + 22, y - 26, 'small');
     if (r.wrecked) number('wrecked', x - 24, y - 44, 'small');
     if (shot.side === 1 && phase === 'battle') {
-      if (!taught.crew && target.b[hit].fire) hint('crew', 'Fire! Click the burning building in your list, or in your town (T), to send a crew.', 0);
+      if (!taught.crew && target.b[hit].fire)
+        hint('crew', say('Fire! Click the burning building in your list, or in your town (T), to send a crew.',
+                         'Fire! Tap the burning building in your list, or in your town, to send a crew.'), 0);
       else if (!taught.move && r) hint('move', 'Keep moving: shells fall where your city was.', 7, 'move');
     }
     drawWard();

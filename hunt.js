@@ -61,6 +61,15 @@
     box.appendChild(n);
     setTimeout(function () { n.remove(); }, 1050);
   }
+  // While a fight is on, the stage carries the class "fighting" (a fight broken off says nothing at its end, so
+  // the class is let go after half a minute whatever happens).
+  var fightTimer = 0;
+  function fighting(on) {
+    var stage = document.getElementById('stage');
+    clearTimeout(fightTimer);
+    if (stage) stage.classList.toggle('fighting', on);
+    if (on) fightTimer = setTimeout(function () { fighting(false); }, 30000);
+  }
   // Tell the game how hard this city hits: its town's guard.
   function power() {
     var atlas = window.valleyAtlas;
@@ -104,6 +113,7 @@
       show('chase', 'The hunt is on', a[3], esc(mine()) + ' is after ' + nouns[a[2]] + '. It will run, and it will tire.', 4200);
     } else if (a[0] === 'fight' && a[1] === 'warn') {
       show('warn', 'A fight', mine() + ' against ' + a[3], (a[2] === 'mole' ? 'The burrowing city' : 'It') + ' turns to face you.', 2800);
+      fighting(true);
     } else if (a[0] === 'fight' && a[1] === 'blow') {
       number('\u2212' + a[5], +a[6], +a[7], false);
     } else if (a[0] === 'fight' && a[1] === 'won') {
@@ -112,6 +122,7 @@
       if (more[0]) line += '<i>Guard +' + more[0] + '</i>';
       if (more[1]) line += '<i>Health +' + more[1] + '</i>';
       show('won', 'Caught', a[3], line, 5200);
+      fighting(false);
       try { if (window.valleyAtlas && window.valleyAtlas.gain) window.valleyAtlas.gain(load, more[0], more[1]); } catch (err) { }
       power();
     } else if (a[0] === 'burrow' && a[1] === 'near') {

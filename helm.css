@@ -9,13 +9,22 @@
   background:#c8301b; border:2px solid #fff2d1; box-shadow:0 1px 2px #0007;
 }
 
-/* pause: a brass frame round the view, and a word at its foot */
+/* pause: a brass frame round the view, and a plate at its foot that says so and how to go on. (Until
+   26 December 2026 the word and its line were written straight on the land, on one line that could not wrap: on
+   a phone it ran under the chart and through the teaching line. The plate stands where the teaching line
+   stands, which keeps quiet meanwhile; where that is, is said in screen.css.) */
 #helm-paused { position:absolute; inset:0; z-index:3; pointer-events:none; box-shadow:inset 0 0 0 4px #efd09699, inset 0 0 120px #0e1d1d88 }
-#helm-paused b, #helm-paused span { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; color:#fff2d1;
-  font-family:Georgia,"Times New Roman",serif; text-shadow:0 1px 3px #000, 0 0 10px #000 }
-#helm-paused b { bottom:19%; font-variant:small-caps; letter-spacing:.35em; font-weight:normal; font-size:clamp(18px, min(1.6vw, 2.9dvh), 30px) }
-#helm-paused span { bottom:calc(19% - 1.6em); font-style:italic; font-size:clamp(12px, min(1vw, 1.8dvh), 18px); color:#f1e4c4 }
+#helm-paused p { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); margin:0; box-sizing:border-box;
+  width:max-content; max-width:min(30em, 84%); padding:.4em 1.3em .5em; text-align:center; color:#fff2d1;
+  font-family:Georgia,"Times New Roman",serif; font-size:clamp(13px, min(1.12vw, 2dvh), 21px);
+  background:linear-gradient(#234340f7,#132b2bf7); border:1px solid #efd096; outline:1px solid #4d381f; border-radius:.42em;
+  box-shadow:0 6px 18px #1d120780, inset 0 0 0 2px #263835 }
+#helm-paused b { display:block; font-variant:small-caps; letter-spacing:.35em; margin-right:-.35em; font-weight:normal;
+  font-size:1.34em; line-height:1.15 }
+#helm-paused span { display:block; margin-top:.1em; font-style:italic; line-height:1.25; font-size:.95em; color:#f1e4c4 }
 .choosing #helm-paused { display:none }
+/* a sheet the player is reading holds the game: the frame says so, and the sheet itself is the reason */
+#stage.guiding #helm-paused p { display:none }
 #atlas #controls #pause svg { width:1.15em; height:1.15em; color:#eec682 }
 #atlas #controls #pause.on { background:#8f3b24; border-radius:.2em }
 #atlas #controls #pause.on svg { color:#fff8d7 }
@@ -23,7 +32,8 @@
 /* the settings and the journal: parchment, at the right, under the marks */
 .helm-paper {
   position:absolute; right:1.7%; top:calc(max(1.8%, env(safe-area-inset-top)) + clamp(36px, 2.9vw, 46px) + 10px); z-index:4;
-  width:clamp(250px, 24em, 44%); max-height:64%; overflow-y:auto;      /* clear of the chart below */ overscroll-behavior:contain; scrollbar-width:thin;
+  width:clamp(250px, 24em, 44%); max-height:64%;      /* clear of the chart below */
+  display:flex; flex-direction:column; overflow:hidden;
   color:#38251b; font:clamp(13px, min(1.12vw, 2dvh), 21px)/1.3 Georgia,"Times New Roman",serif; text-align:left;
   background:radial-gradient(ellipse at 70% 40%, #fff6df73, transparent 60%), linear-gradient(105deg,#f1d49e,#faebc8 20%,#f8e6ba 75%,#efd09a);
   border:2px solid #704a21; outline:1px solid #d6ad69; border-radius:.44em; padding:1em 1.2em .9em;
@@ -36,9 +46,18 @@
 .helm-paper h3 { font-size:1.05em; font-weight:normal; font-variant:small-caps; letter-spacing:.05em; color:#193735; margin:.9em 0 .3em;
   border-top:1px solid #ab824988; padding-top:.6em }
 .helm-paper button { font:inherit; color:inherit; cursor:pointer; pointer-events:auto }
-.helm-paper .shut { position:absolute; right:.45em; top:.3em; background:none; border:0; font-size:1.55em; line-height:1; color:#69442a; width:1.33em; height:1.33em }
+/* the head (the heading and the cross) keeps its place, and what is under it is read down. The cross used to go
+   up with the words: on a phone's low screen a player at the foot of the settings had nothing to close them with. */
+.helm-paper > header { flex:none; display:flex; align-items:flex-start; justify-content:space-between; gap:.6em }
+.helm-paper > header h2 { margin-bottom:.3em }
+.helm-paper > .body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  margin:0 -1.2em -.9em; padding:0 1.2em .9em }
+.helm-paper .shut { position:relative; flex:none; margin:-.2em -.1em 0 0; padding:0; border:0; background:none;
+  font-size:1.55em; line-height:1; color:#69442a; width:1.33em; height:1.33em }
 .helm-paper .shut:hover { color:#ac391b }
 .helm-paper .line { display:flex; align-items:center; justify-content:space-between; gap:1em; padding:.32em 0; border-bottom:1px solid #ab82492e }
+/* a switch that is a mouse's own (tips under the pointer) is not offered where nothing can point */
+@media (hover: none) { .helm-paper .line.for-mouse { display:none } }
 .helm-paper .line > span { font-size:.98em }
 .helm-paper .line button {
   min-width:4.2em; min-height:2em; padding:.2em .8em; border-radius:.3em; border:1px solid #8c683b; background:#efe0bc; color:#5d3f24; font-weight:bold
@@ -76,7 +95,8 @@
 .big-words #atlas, .big-words #siege, .big-words #hunt, .big-words .helm-paper, .big-words #weather-note, .big-words #helm-hint {
   font-size:clamp(15px, min(1.32vw, 2.4dvh), 25px)
 }
-.big-words #stage #hint { font-size:clamp(15px, min(1.7vw, 3dvh), 36px) }
+.big-words #stage #hint { font-size:clamp(17px, min(1.55vw, 2.8dvh), 28px) }
+.big-words #helm-paused p { font-size:clamp(15px, min(1.32vw, 2.4dvh), 25px) }
 .less-motion *, .less-motion *::before, .less-motion *::after { animation-duration:.01s !important; animation-iteration-count:1 !important; transition:none !important }
 .less-motion #harbour .scenery > :not(.sun):not(.tint) { display:none }
 
@@ -90,6 +110,17 @@
   #atlas .lot b { min-width:2.4em; min-height:2.4em }
   .helm-paper .line button { min-height:44px }
   .helm-paper { top:calc(max(1.8%, env(safe-area-inset-top)) + 54px) }
+  /* a cross a thumb can find: the mark is the size it was, what answers to it is 44 pixels */
+  .helm-paper .shut::after, #atlas .shut::after { content:""; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%) }
+}
+/* A wide, low screen (a phone on its side): the switches in two columns, so that they are all in sight at once
+   where they were a list four times the screen's height. */
+@media (max-height:550px) and (min-width:640px) {
+  .helm-paper#helm-settings { width:min(41em, 78%) }
+  .helm-paper .switches { display:grid; grid-template-columns:1fr 1fr; column-gap:1.8em }
+  .helm-paper .switches .line.wide { grid-column:1 / -1 }
+  .helm-paper .switches .line button { min-height:38px }
+  .helm-paper > header h2 { margin-bottom:.15em }
 }
 @media (max-width:700px) and (orientation:portrait) {
   .helm-paper { position:fixed; left:3%; right:3%; width:auto; top:6%; max-height:86% }
