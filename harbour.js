@@ -42,7 +42,7 @@ var harbour = (function () {
       });
     });
     panel.dataset.variant = chosen;
-    panel.querySelector('.image').src = 'portraits/' + chosen + '.png';
+    panel.querySelector('.image').src = 'portraits/' + chosen + '.webp';
     panel.querySelector('.description').textContent = model[2];
     panel.querySelector('.portrait').setAttribute('aria-label', 'Select ' + spec.title + ' city, ' + model[1]);
     if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -68,7 +68,7 @@ var harbour = (function () {
       button.addEventListener('click', function () { choose(i, j, true); });
       panel.querySelector('.models').appendChild(button);
       var preview = new Image();
-      preview.src = 'portraits/' + model[0] + '.png';
+      preview.src = 'portraits/' + model[0] + '.webp';
     });
     panel.querySelector('.portrait').addEventListener('click', function () { choose(i, shown[i], true); });
     board.appendChild(panel);
@@ -93,7 +93,7 @@ var harbour = (function () {
   function placeScenery() {
     // the title page's own size, not the window's: opened from an iPhone's Home Screen the window's height stops
     // short of the foot of the screen, and the page is made the whole screen's height (screen.css)
-    var W = 1672, H = 941, box = scenery.parentNode.getBoundingClientRect();       // ford.png
+    var W = 1672, H = 941, box = scenery.parentNode.getBoundingClientRect();       // ford.webp (the painting's own size)
     var vw = box.width || window.innerWidth, vh = box.height || window.innerHeight;
     var k = Math.max(vw / W, vh / H), w = W * k, h = H * k;
     scenery.style.width = w + 'px';

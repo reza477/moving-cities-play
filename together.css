@@ -1,0 +1,126 @@
+/* Travelling together (together.js, 26 December 2026): the other players' cities on the land, the roster, a line
+   of news, the company's sheet, and the way in on the title page. In the page's own ink, brass and parchment. */
+
+/* ---- the others' cities: the menu's paintings laid over the map where the game's view says they are. Over the
+        land and under everything that is read or pressed. They take no presses: the land under them is the game's. */
+#together-land { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none }      /* (0: over the game's picture, under the marks, which come after it) */
+#together-land .friend { position:absolute; left:0; top:0; will-change:transform; --flag:#b3261e }
+#together-land .friend[hidden] { display:none }
+#together-land .friend img { display:block; width:100%; height:auto; filter:drop-shadow(0 3px 2px #1c120a59) }
+#together-land .friend.moving img { animation:friend-roll 1.5s ease-in-out infinite }
+@keyframes friend-roll { 50% { transform:translateY(-1.2%) rotate(-.4deg) } }
+#together-land .friend b {
+  position:absolute; transform:translate(-50%,-100%); white-space:nowrap; padding:.08em .55em .14em .5em;
+  font:bold clamp(11px, min(.95vw, 1.75dvh), 16px)/1.25 Georgia,"Times New Roman",serif; letter-spacing:.02em;
+  color:#fff6dc; background:var(--flag); border:1px solid #fff0c8; border-radius:.25em .7em .7em .25em;
+  box-shadow:0 2px 5px #0008; text-shadow:0 1px 1px #0007;
+}
+.choosing #together-land, #stage.in-town #together-land .friend b { display:none }
+/* on the chart: a mark in the same colour */
+#chart .friend-mark { stroke:#fff3d0; stroke-width:26; paint-order:stroke }
+
+/* ---- the roster: who travels with you, at the top, between the purse and the marks */
+#together-roster {
+  position:absolute; left:50%; top:var(--top, 1.8%); transform:translateX(-50%); z-index:3; box-sizing:border-box;
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.15em .7em; max-width:min(36%, 30em);
+  min-height:clamp(28px, 2.4vw, 38px); margin:0; padding:.22em .8em .28em; cursor:pointer;
+  font:clamp(12px, min(1vw, 1.85dvh), 17px)/1.2 Georgia,"Times New Roman",serif; color:#fff2d1;
+  background:linear-gradient(#234340f2,#132b2bf0); border:1px solid #efd096; outline:1px solid #4d381f; border-radius:.36em;
+  box-shadow:0 5px 18px #21160950, inset 0 0 0 2px #263835;
+}
+#together-roster[hidden], .choosing #together-roster { display:none }
+#together-roster span { display:inline-flex; align-items:center; gap:.35em; white-space:nowrap }
+#together-roster span.mine { font-weight:bold }
+#together-roster span.away { opacity:.55; font-style:italic }
+#together-roster i { width:.62em; height:.62em; border-radius:50%; border:1px solid #fff0c8; flex:none }
+#together-roster em { font-size:.9em; color:#e7cf9c; letter-spacing:.04em }
+#together-news {
+  position:absolute; left:50%; top:calc(var(--top, 1.8%) + clamp(28px, 2.4vw, 38px) + .7em); transform:translateX(-50%); z-index:3; pointer-events:none;
+  max-width:min(30em, 62%); padding:.3em .95em .38em; border-radius:1em; text-align:center;
+  font:italic clamp(12px, min(1vw, 1.85dvh), 17px)/1.25 Georgia,"Times New Roman",serif;
+  background:#fff4d9f2; color:#312319; border:1px solid #543722; box-shadow:0 3px 8px #33210966; animation:together-in .35s ease-out both;
+}
+#together-news[hidden], .choosing #together-news, #stage.guiding #together-news { display:none }
+@keyframes together-in { from { opacity:0; translate:0 -.4em } }
+/* a battle's bar and a fight's banner stand where the roster's news would: the news waits its turn */
+#stage.siege #together-news, #stage.fighting #together-news { display:none }
+#stage.siege #together-roster { top:auto; bottom:calc(var(--foot, 2.9%) + 4.2em); }
+
+/* ---- the company's sheet: a veil over the whole window, a paper on it */
+#together-sheet {
+  position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+  padding:max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  background:#0c1c1c99; animation:together-veil .2s ease-out both;
+}
+#together-sheet[hidden] { display:none }
+@keyframes together-veil { from { opacity:0 } }
+#together-sheet .paper {
+  box-sizing:border-box; display:flex; flex-direction:column; width:min(30em, 100%); max-height:100%; overflow:hidden;
+  padding:1em 1.2em .9em; color:#38251b; text-align:left;
+  font:clamp(14px, min(1.12vw, 2dvh), 21px)/1.32 Georgia,"Times New Roman",serif;
+  background:radial-gradient(ellipse at 70% 40%, #fff6df73, transparent 60%), linear-gradient(105deg,#f1d49e,#faebc8 20%,#f8e6ba 75%,#efd09a);
+  border:2px solid #704a21; outline:1px solid #d6ad69; border-radius:.44em;
+  box-shadow:inset 0 0 0 3px #ffe2ae, inset 0 0 0 4px #ab824975, 0 12px 36px #291f19aa;
+}
+#together-sheet * { box-sizing:border-box }
+#together-sheet header { flex:none; display:flex; align-items:flex-start; justify-content:space-between; gap:.6em }
+#together-sheet small { display:block; font:bold .7em/1.15 system-ui,sans-serif; letter-spacing:.16em; color:#824425; text-transform:uppercase }
+#together-sheet h2 { font-size:1.55em; line-height:1.12; font-weight:normal; margin:.1em 0 .3em; color:#193735; font-variant:small-caps }
+#together-sheet .shut { position:relative; flex:none; margin:-.2em -.1em 0 0; padding:0; border:0; background:none; cursor:pointer;
+  font:1.55em/1 Georgia,serif; color:#69442a; width:1.33em; height:1.33em }
+#together-sheet .shut::after { content:""; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%) }
+#together-sheet .body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; margin:0 -1.2em -.9em; padding:0 1.2em .9em }
+#together-sheet p { margin:.35em 0 .6em }
+#together-sheet p.how { color:#4a3524 }
+#together-sheet p.small { font-size:.82em; font-style:italic; color:#6b5038; margin-top:.9em }
+#together-sheet p.status { min-height:1.3em; color:#8f2f18; font-style:italic }
+#together-sheet p.word { font-variant:small-caps; letter-spacing:.05em; color:#193735 }
+#together-sheet p.word b { font-variant:normal; font:bold 1.7em/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing:.22em; margin-left:.4em; color:#8f2f18; -webkit-user-select:text; user-select:text }
+#together-sheet .field { display:flex; flex-wrap:wrap; align-items:center; gap:.4em .7em; margin:.6em 0 }
+#together-sheet .field span { flex:1 1 9em }
+#together-sheet input {
+  flex:1 1 8em; min-width:0; min-height:42px; padding:.3em .6em; font:inherit; font-size:max(16px, 1em); color:#2b1d14;   /* (16 pixels: a phone does not zoom the page in on a field of that size) */
+  background:#fffaf0; border:1px solid #8c683b; border-radius:.3em; box-shadow:inset 0 1px 3px #6b4a2433; -webkit-user-select:text; user-select:text
+}
+#together-sheet input:focus-visible { outline:3px solid #e6a940; outline-offset:1px }
+#together-sheet #together-word { flex:0 1 8.5em; font-family:ui-monospace, Menlo, Consolas, monospace; font-weight:bold; letter-spacing:.2em; text-transform:uppercase }
+#together-sheet .pair { display:flex; flex-wrap:wrap; gap:.6em; margin:.7em 0 }
+#together-sheet button.seal, #together-sheet button.plain { font:inherit; cursor:pointer; min-height:42px; padding:.4em 1.1em; border-radius:.3em }
+#together-sheet button.seal { border:0; font-weight:bold; color:#fff2d1; background:linear-gradient(#2c5245,#173630); box-shadow:inset 0 0 0 1px #132825, inset 0 0 0 3px #d1aa65 }
+#together-sheet button.plain { border:1px solid #8c683b; background:#efe0bc; color:#5d3f24 }
+#together-sheet button:disabled { opacity:.55; cursor:default }
+#together-sheet button:active { filter:brightness(.88) }
+#together-sheet button:focus-visible { outline:3px solid #e6a940; outline-offset:2px }
+#together-sheet table { width:100%; border-collapse:collapse; margin:.5em 0 .8em; font-size:.9em; font-variant-numeric:tabular-nums }
+#together-sheet th { font:bold .72em/1.2 system-ui,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#824425; text-align:right; padding:.2em .35em; border-bottom:1px solid #ab824988 }
+#together-sheet th:first-child, #together-sheet th:nth-child(2), #together-sheet td:first-child, #together-sheet td:nth-child(2) { text-align:left }
+#together-sheet td { text-align:right; padding:.3em .35em; border-bottom:1px solid #ab82492e; white-space:nowrap }
+#together-sheet td i { display:inline-block; width:.66em; height:.66em; border-radius:50%; margin-right:.45em; border:1px solid #5a3a1f }
+#together-sheet tr.away td { opacity:.55; font-style:italic }
+.big-words #together-sheet .paper { font-size:clamp(16px, min(1.32vw, 2.4dvh), 25px) }
+
+/* ---- the way in, on the title page: under "Enter the valley", in its quieter dress */
+#harbour #together-open {
+  font:inherit; font-size:clamp(14px, calc(1 * var(--unit, 14px)), 22px); color:#fff6d8; cursor:pointer;
+  min-height:40px; padding:.55em 1.3em; background:#202d26e8; border:1px solid #e3bd7399; border-radius:5px;
+}
+#harbour #together-open:hover { background:#2b3d33f2 }
+#harbour #together-open.on { border-color:#f3ce85; box-shadow:0 0 0 1px #f3ce85 }
+#harbour #together-open b { letter-spacing:.14em; color:#ffe3a2 }
+#harbour #together-open:focus-visible { box-shadow:0 0 0 4px white, 0 0 0 7px #17433e }
+#harbour #together-open:active { filter:brightness(.86) }
+
+/* ---- a small screen: the roster keeps one line; upright, it stands under the marks, at the right */
+@media (max-width:1000px), (max-height:550px) {
+  #together-roster { max-width:min(34%, 22em); flex-wrap:nowrap; overflow:hidden; gap:.6em }
+  #together-roster em { display:none }
+}
+@media (pointer: coarse) { #together-roster { min-height:44px } }
+@media (max-width:700px) and (orientation:portrait) {
+  #together-roster { left:auto; right:max(1%, var(--sr, 0px)); transform:none; top:var(--row2, 60px); max-width:54%; min-height:36px }
+  #together-news { top:calc(var(--row2, 60px) + 46px); max-width:92% }
+  #together-sheet { align-items:flex-end }
+  #together-sheet th:nth-child(2), #together-sheet td:nth-child(2) { display:none }
+}
+@media (prefers-reduced-motion: reduce) { #together-land .friend.moving img, #together-news, #together-sheet { animation:none } }
+.less-motion #together-land .friend.moving img { animation:none }

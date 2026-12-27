@@ -47,7 +47,7 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; to
 #stage .round.speaker { right: calc(max(1%, var(--sr)) + var(--mark) + var(--mark-gap)); }
 #stage .round.helm { right: calc(max(1%, var(--sr)) + var(--n) * (var(--mark) + var(--mark-gap))); }
 #stage #mark-city { left: max(1%, var(--sl)); }
-#stage #helm-hint { bottom: calc(var(--arrow-height, 40px) + 4.1em + var(--sb)); }
+#stage #helm-hint, #stage #deed-note { bottom: calc(var(--arrow-height, 40px) + 4.1em + var(--sb)); }
 
 /* ---- the top row: the purse beside the city mark (atlas.css; it used to climb above the map in a tall window) */
 #stage #atlas #purse { top: max(2%, var(--st)); }
@@ -100,12 +100,12 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; to
   #stage #hint, #stage:has(#atlas:not([hidden])) #hint, #stage #helm-paused p, #stage #guide .bar {
     bottom: calc(var(--foot) + 2px); max-width: min(34em, calc(100% - 2 * (max(var(--edge, 1.7%), var(--sl)) + 13.2em + 14px)));
   }
-  #stage #helm-hint { bottom: calc(var(--foot) + 66px); }
+  #stage #helm-hint, #stage #deed-note { bottom: calc(var(--foot) + 66px); }
 }
 /* a small phone on its side: no room between the buttons and the chart, so the line stands over the row */
 @media (pointer: coarse) and (max-width: 760px) and (orientation: landscape) {
   #stage #hint, #stage:has(#atlas:not([hidden])) #hint, #stage #helm-paused p, #stage #guide .bar { bottom: calc(var(--foot) + 62px); max-width: 84%; }
-  #stage #helm-hint { bottom: calc(var(--foot) + 62px + 3.6em); }
+  #stage #helm-hint, #stage #deed-note { bottom: calc(var(--foot) + 62px + 3.6em); }
 }
 
 /* ---- a press is answered at once: whatever can be pressed darkens under the finger or the mouse while it is
@@ -157,7 +157,7 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; to
      since the foot of an upright phone is where a place's card comes up */
   #stage #hint, #stage:has(#atlas:not([hidden])) #hint, #stage #guide .bar { bottom: calc(var(--foot) + 134px); max-width: 90%; }
   #stage #helm-paused p { top: calc(var(--row2) + 3.5em); bottom: auto; max-width: 90%; }
-  #stage #helm-hint { bottom: calc(var(--foot) + 134px + 4.4em); max-width: 90%; }
+  #stage #helm-hint, #stage #deed-note { bottom: calc(var(--foot) + 134px + 4.4em); max-width: 90%; }
   /* in a town the foot is the town's list: the guide's two buttons stand between the window and the list */
   #stage.in-town #guide .bar { bottom: calc(var(--foot) + 41%); }
   #stage #hunt-banner { top: calc(var(--row2) + 4.8em); }
@@ -173,6 +173,9 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; to
   #stage #siege-hint, #stage.in-town #siege-hint { top: auto; bottom: 31%; left: 50%; max-width: 90%; }
   #stage #siege-banner { top: 36%; }
 }
+
+/* ---- a title page nobody has touched for a while holds still, and goes on from there at the first touch (frames.js) */
+#harbour.resting *, #harbour.resting *::before, #harbour.resting *::after { animation-play-state: paused !important; }
 
 /* ---- opened from an iPhone's Home Screen (screen.js marks the page "alone"): the page's own measure of the
         screen stops short of its foot by the height of the status bar (812 of 874 on the phone tried), though

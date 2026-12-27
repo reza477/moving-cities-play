@@ -1,7 +1,7 @@
 // Coordinates are in the 1024-square painting, with y increasing downwards.
 // The first three rectangles describe the council, workshop and provisions buildings.
-// The last two describe building sites with a crop from works.png after the target box.
-// [centreX, centreY, width, height, optional left, top, width, height in works.png]
+// The last two describe building sites with a crop from works.webp after the target box.
+// [centreX, centreY, width, height, optional left, top, width, height in works.webp]
 window.cityPlots = {
   round: [
     [557,271,220,342], [883,439,190,215], [152,435,185,211],

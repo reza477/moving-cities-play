@@ -276,7 +276,7 @@
     foeImg.src = 'StreamingAssets/Towns/' + foe.hull + '.jpg';
     if (st.theirs.b[3].stands || st.theirs.b[4].stands) {
       worksImg = worksImg || new Image();
-      if (!worksImg.src) worksImg.src = 'works.png';
+      if (!worksImg.src) worksImg.src = 'works.webp';
     }
     foeMarks.replaceChildren();
     var plots = plotsOf(foe.hull);

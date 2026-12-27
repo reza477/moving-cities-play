@@ -1,0 +1,91 @@
+// How often the game draws (26 December 2026). Loaded before the game's own loader.
+//
+// The game draws sixty pictures a second for as long as its page is open: also behind the title page, which
+// covers it whole, where a phone left on the menu was drawing a valley nobody could see, and warming. This
+// file stands between the page and the browser's clock for drawing (requestAnimationFrame), so that the page
+// can say "one picture in so many":
+//
+//   * behind the title page, once the game is up: one in twelve (five a second). The title page's own motion
+//     is the style sheet's and is not slowed. Setting out puts it back at once.
+//   * a title page nobody has touched for three quarters of a minute holds still (the class "resting", screen.css)
+//     and wakes at the first touch, key or movement of the mouse. Its motion turned out to cost more than the
+//     game does: in a hidden Chrome on a Mac, about one whole core moving and a sixteenth of one still.
+//     ?rest=5 on the address tries it after five seconds.
+//   * "Save battery" in the settings: one in two (thirty a second), for a phone that runs warm or low. The game
+//     counts time, not pictures, so nothing in it runs slower: it is only drawn half as often.
+//
+// valleyFrames.every says how things stand; ?frames=2 on the address holds one rate throughout, title page
+// included (?frames=1 is how the game drew before this file).
+(function () {
+  'use strict';
+  var raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+  var every = 1;                    // one picture in this many
+  var waiting = new Map(), next = 1;
+  window.requestAnimationFrame = function (draw) {
+    if (every <= 1) return raf(draw);
+    var id = next++, left = every - 1;
+    var step = function (t) {
+      if (left-- > 0) { waiting.set(id, raf(step)); return; }
+      waiting.delete(id);
+      draw(t);
+    };
+    waiting.set(id, raf(step));
+    return -id;                     // (the browser's own numbers are above nought: these are told apart by their sign)
+  };
+  window.cancelAnimationFrame = function (id) {
+    if (id < 0) { var real = waiting.get(-id); if (real !== undefined) { caf(real); waiting.delete(-id); } }
+    else caf(id);
+  };
+
+  function stored(key) { try { return localStorage.getItem('inkvalley.' + key); } catch (e) { return null; } }
+  function store(key, v) { try { localStorage.setItem('inkvalley.' + key, v); } catch (e) { /* this visit only */ } }
+  var asked = parseInt(new URLSearchParams(location.search).get('frames'), 10);
+  var saving = stored('frames') === 'half';
+  function choosing() { return document.body && document.body.classList.contains('choosing'); }
+  var upAt = 0;                     // when the game was first seen to be up
+  function settle() {
+    // behind the title page the game need only tick over, but not before it has been up for three seconds: its
+    // first pictures set its stage, and must not be held back
+    if (asked > 0) every = asked;                      // (the address rules everywhere, the title page too: for measuring)
+    else if (choosing() && upAt && performance.now() - upAt > 3000) every = 12;
+    else every = saving ? 2 : 1;
+  }
+  function begin() {
+    settle();
+    new MutationObserver(function () { settle(); stir(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    // the game comes up a moment after the page (index.html sets unityInstance when it is): look again then
+    var tries = 0, wait = setInterval(function () {
+      if (!upAt && window.unityInstance) upAt = performance.now();
+      settle();
+      if ((upAt && performance.now() - upAt > 3500) || ++tries > 1200) clearInterval(wait);
+    }, 500);
+    // the switch, with the others in the settings (helm.js builds them; it is there once the page has loaded)
+    var switches = document.querySelector('#helm-settings .switches');
+    if (switches) {
+      var line = document.createElement('div');
+      line.className = 'line';
+      line.innerHTML = '<span>Save battery</span><button type="button" id="frames-half"></button>';
+      switches.appendChild(line);
+      var button = line.querySelector('button');
+      var draw = function () { button.textContent = saving ? 'On' : 'Off'; button.setAttribute('aria-pressed', String(saving)); };
+      button.addEventListener('click', function () { saving = !saving; store('frames', saving ? 'half' : 'full'); settle(); draw(); });
+      draw();
+    }
+  }
+  // ---- a title page left alone holds still
+  var after = parseFloat(new URLSearchParams(location.search).get('rest'));
+  if (!(after > 0)) after = 45;
+  var resting = 0;
+  function rest(on) { var page = document.getElementById('harbour'); if (page) page.classList.toggle('resting', on); }
+  function stir() {
+    clearTimeout(resting);
+    rest(false);
+    resting = setTimeout(function () { if (choosing()) rest(true); }, after * 1000);
+  }
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'focus'].forEach(function (name) { window.addEventListener(name, stir, { capture: true, passive: true }); });
+  stir();
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
+
+  window.valleyFrames = { get every() { return every; }, get saving() { return saving; }, settle: settle };
+}());

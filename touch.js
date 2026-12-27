@@ -81,6 +81,20 @@
     setTimeout(function () { mark.remove(); }, 900);
   });
 
+  // ---------------------------------------------------------------------------- what is typed into a field is the field's
+  // The game listens for every key on the whole window, and would take the letters of a name being typed (and
+  // answer T, H, Space). This file is loaded before the game and before the page's own key handlers, so what it
+  // stops here none of them hears. Enter and Escape are passed to the field as "field-key".
+  ['keydown', 'keypress', 'keyup'].forEach(function (name) {
+    window.addEventListener(name, function (e) {
+      var el = e.target;
+      if (!el || !el.matches || !el.matches('input[type=text], input:not([type]), textarea')) return;
+      e.stopImmediatePropagation();
+      if (name === 'keydown' && (e.key === 'Enter' || e.key === 'Escape'))
+        el.dispatchEvent(new CustomEvent('field-key', { bubbles: true, detail: e.key }));
+    }, true);
+  });
+
   window.valleyTouch = {
     get on() { return on; },
     say: function (mouse, touch) { return on ? touch : mouse; },

@@ -22,7 +22,7 @@
   box.id = 'guide'; box.hidden = true;
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Help: what everything is');
   box.innerHTML = '<div class="names"></div>' +
-    '<div class="bar"><button type="button" class="again">Show the first steps again</button>' +
+    '<div class="bar"><p class="next"></p><button type="button" class="again">Show the first steps again</button>' +
     '<button type="button" class="seal back">Back to the game</button></div>';
   stage.appendChild(box);
   var names = box.querySelector('.names'), bar = box.querySelector('.bar');
@@ -52,6 +52,7 @@
       ['#mark-city', 'Change city'],
       ['#purse', 'What you carry: timber, scrap, rations'],
       ['#mark-book', 'Journal'], ['#mark-gear', 'Settings'], ['#mark-sound', 'Sound'],
+      ['#together-roster', 'Your company: who travels with you'],
       ['#visit', 'Your town: build here'], ['#pace', 'Speed'], ['#pause', wasPaused ? 'Go on' : 'Pause'],
       ['#compass', 'The whole land: ' + tap + ' to look', 'in'],
       ['#stop:not(.moving)', 'This place: what it gives, and when', 'in']
@@ -150,6 +151,9 @@
     probe.remove();
     function local(r) { return { left: r.left - R.left, top: r.top - R.top, width: r.width, height: r.height, right: r.right - R.left, bottom: r.bottom - R.top }; }
 
+    // what to aim at next (deeds.js), over the two buttons
+    var deed = window.valleyDeeds ? window.valleyDeeds.next : null;
+    bar.querySelector('.next').innerHTML = deed ? 'Next deed: <b>' + esc(deed.title) + '</b>. ' + esc(deed.line) : '';
     // the bar at the foot and the controls keep their places in the reckoning, so that no name is laid over one
     var foot = seen(bar);
     if (foot) placed.push(local(foot));

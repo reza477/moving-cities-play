@@ -1,0 +1,37 @@
+/* Deeds (deeds.js, 26 December 2026): the ribbon for a deed done, and the list at the head of the journal.
+   Where the ribbon stands at the foot is said in screen.css, with the helm's own line, whose place it shares. */
+#deed-note {
+  position:absolute; left:50%; bottom:calc(var(--arrow-height, 40px) + 4.1em); transform:translateX(-50%); z-index:3; pointer-events:none;
+  box-sizing:border-box; width:max-content; max-width:min(30em, 84%); padding:.34em 1.5em .46em; text-align:center; color:#fff2d1;
+  font:clamp(13px, min(1.12vw, 2dvh), 21px)/1.2 Georgia,"Times New Roman",serif;
+  background:linear-gradient(#5d3a14f7,#3a230bf7); border:1px solid #f3ce85; outline:1px solid #2a1806; border-radius:.42em;
+  box-shadow:0 6px 18px #1d120780, inset 0 0 0 2px #6b4a24; animation:deed-in .5s cubic-bezier(.2,1.5,.4,1) both;
+}
+#deed-note[hidden], .choosing #deed-note, #stage.guiding #deed-note { display:none }
+#deed-note small { display:block; font:bold .68em/1.2 system-ui,sans-serif; letter-spacing:.16em; text-transform:uppercase; color:#f1c977 }
+#deed-note b { display:block; font-weight:normal; font-style:italic; font-size:1.3em; line-height:1.15 }
+@keyframes deed-in { from { opacity:0; transform:translateX(-50%) translateY(.7em) scale(.92) } }
+@media (prefers-reduced-motion: reduce) { #deed-note { animation:none } }
+.less-motion #deed-note { animation:none }
+.big-words #deed-note { font-size:clamp(15px, min(1.32vw, 2.4dvh), 25px) }
+
+#deeds { margin:0 0 .7em; padding:0 0 .55em; border-bottom:1px solid #ab824988 }
+#deeds h3 { margin:0 0 .3em; padding:0; border:0; display:flex; justify-content:space-between; align-items:baseline;
+  font-size:1.05em; font-weight:normal; font-variant:small-caps; letter-spacing:.05em; color:#193735 }
+#deeds h3 span { font-variant:normal; font-style:italic; font-size:.85em; color:#6b5038; letter-spacing:0 }
+#deeds ul { list-style:none; margin:0; padding:0 }
+#deeds li { position:relative; padding:.22em 0 .26em 1.25em; font-size:.92em; color:#5d4632 }
+#deeds li::before { content:""; position:absolute; left:.1em; top:.62em; width:.5em; height:.5em; border:1px solid #8c683b; border-radius:50%; background:#fff6dc }
+#deeds li.next { color:#38251b }
+#deeds li.next::before { background:#8f3b24; border-color:#5a1f10; box-shadow:0 0 0 2px #f1d197 }
+#deeds li b { display:block; font-weight:bold; color:inherit }
+#deeds li span { display:block; font-style:italic; font-size:.94em }
+#deeds p { margin:.35em 0 0; font-size:.84em; font-style:italic; color:#6b5038 }
+#deeds p.all { font-size:.95em; color:#38251b }
+
+/* the guide (the "?") names the next deed over its two buttons */
+#guide .bar { flex-wrap:wrap; justify-content:center }
+#guide .bar .next { flex:1 1 100%; margin:0 0 .1em; padding:.3em 1em .36em; border-radius:1em; text-align:center; pointer-events:none;
+  font-style:italic; line-height:1.25; color:#312319; background:#fff4d9f2; border:1px solid #543722; box-shadow:0 3px 8px #33210966 }
+#guide .bar .next b { font-style:normal }
+#guide .bar .next:empty { display:none }

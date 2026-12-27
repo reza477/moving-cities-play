@@ -10,7 +10,7 @@
 #harbour::before {
   position:fixed; inset:0; z-index:-1; content:""; pointer-events:none;
   background:linear-gradient(180deg, #ffedc52e, #f8dc9b0f 40%, #162e324a 82%, #0c2529a1),
-    url("ford.png") center center / cover no-repeat #f4dcad;
+    url("ford.webp") center center / cover no-repeat #f4dcad;
 }
 #harbour * { box-sizing:border-box }
 #harbour button {
@@ -177,7 +177,7 @@
 #harbour .scenery .tint { inset:0; background:linear-gradient(180deg, #ffedc52e, #f8dc9b0f 40%, #162e324a 82%, #0c2529a1) }
 #harbour .scenery {
   position:fixed; z-index:-2; pointer-events:none; isolation:isolate;
-  background:url("ford.png") 0 0 / 100% 100% no-repeat #f4dcad;
+  background:url("ford.webp") 0 0 / 100% 100% no-repeat #f4dcad;
   transform-origin:56% 64%; animation:harbour-drift 48s ease-in-out infinite alternate; will-change:transform;
 }
 @keyframes harbour-drift { from { transform:scale(1.035) translate(0,0) } to { transform:scale(1.075) translate(-.9%,.5%) } }

@@ -300,7 +300,7 @@
     };
     lot.prepend(art);
     sheet.onload=()=>{ if (art.isConnected) buildingSizes.observe(art); };
-    sheet.src=level>1 ? 'rise-'+key+'.png' : 'works.png';
+    sheet.src=level>1 ? 'rise-'+key+'.webp' : 'works.webp';        // (made small by tools/make_page_webp.py)
   }
   function makeLots() {
     lots.forEach(clearBuilding);
