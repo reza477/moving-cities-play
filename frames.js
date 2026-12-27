@@ -5,8 +5,8 @@
 // file stands between the page and the browser's clock for drawing (requestAnimationFrame), so that the page
 // can say "one picture in so many":
 //
-//   * behind the title page, once the game is up: one in twelve (five a second). The title page's own motion
-//     is the style sheet's and is not slowed. Setting out puts it back at once.
+//   * behind the title page, once the game is up: one in twelve (five a second), but not on an iPhone or iPad
+//     (below). The title page's own motion is the style sheet's and is not slowed. Setting out puts it back at once.
 //   * a title page nobody has touched for three quarters of a minute holds still (the class "resting", screen.css)
 //     and wakes at the first touch, key or movement of the mouse. Its motion turned out to cost more than the
 //     game does: in a hidden Chrome on a Mac, about one whole core moving and a sixteenth of one still.
@@ -43,11 +43,16 @@
   var saving = stored('frames') === 'half';
   function choosing() { return document.body && document.body.classList.contains('choosing'); }
   var upAt = 0;                     // when the game was first seen to be up
+  // Not on an iPhone or an iPad, for now. On 27 December 2026 the game lost its drawing (its WebGL context) in the
+  // iPhone simulator about when this came on. The Mac was badly overloaded, which is the likelier cause, but it was
+  // not proved, and a menu that draws a little less is not worth a game that does not draw. Take "apple" out once a
+  // real phone has sat on the title page with it and then gone into the valley.
+  var apple = /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function settle() {
     // behind the title page the game need only tick over, but not before it has been up for three seconds: its
     // first pictures set its stage, and must not be held back
     if (asked > 0) every = asked;                      // (the address rules everywhere, the title page too: for measuring)
-    else if (choosing() && upAt && performance.now() - upAt > 3000) every = 12;
+    else if (!apple && choosing() && upAt && performance.now() - upAt > 3000) every = 12;
     else every = saving ? 2 : 1;
   }
   function begin() {
