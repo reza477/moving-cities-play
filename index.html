@@ -91,6 +91,8 @@
 <link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="together.css">
 <link rel="stylesheet" href="deeds.css">
+<link rel="stylesheet" href="realms.css">
+<link rel="stylesheet" href="feel.css">
 <link rel="stylesheet" href="screen.css">
 </head>
 <body>
@@ -184,12 +186,14 @@
 <script src="siege-view.js"></script>
 <script src="weather.js"></script>
 <script src="helm.js"></script>
+<script src="realms.js"></script>
 <script src="harbour.js"></script>
 <script src="guide.js"></script>
 <script src="together.js"></script>
 <script src="deeds.js"></script>
+<script src="feel.js"></script>
 <script src="screen.js"></script>
-<script src="Build/0b2ff85dcac14afdce406e351eea13a7.loader.js"></script>
+<script src="Build/90e9c1b97f9b2e7893ce082b1fe82281.loader.js"></script>
 <script>
   // Address options:  ?dpr=1 draws at one pixel per CSS pixel (lighter on a phone or a 4K screen); the default
   // follows the screen up to 2.  ?stats shows frame times in the corner.  ?bench tours the valley and reports.
@@ -404,7 +408,7 @@
               crawl: 10, crawlSide: 11, crawlSpeed: 12, sky: 13, skySide: 14, skyGo: 15, town: 16, rate: 17, count: 18,
               fight: 18 };       // (20 December) sent after the eighteen; a game from before then does not send it
   var HIT = { footfall: 0, splash: 1, clank: 2, choice: 3,
-              horn: 4, impact: 5, clang: 6, roar: 7, caught: 8, beep: 9, burst: 10 };      // the fights (Sound/Soundscape.cs has the same list)
+              horn: 4, impact: 5, clang: 6, roar: 7, caught: 8, beep: 9, burst: 10, gun: 11 };      // the fights (Sound/Soundscape.cs has the same list)
 
   // The sounds that go on and on (water, fire, a rumble, a town square) are made once, as a few
   // seconds each that run into their own beginnings without a seam. This takes a moment of arithmetic, so the
@@ -1063,7 +1067,25 @@
       take('clank', outdoors, side, mix.blow * 0.9, 0.4, t + 0.02);
     }
 
-    var lastHit = [-9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -9], apart = [0.06, 0.09, 0.12, 0.05, 0.6, 0.04, 0.04, 0.5, 0.5, 0.15, 0.6];
+    // A gun going off (27 December 2026; the game asks for it from World/Arms.cs, by size: 0.4 a small city's gun, 1 a
+    // cannon, 1.7 the Twin tracks' great gun). A crack first, then the body of it, which falls, and for a big one the
+    // land giving it back. A light gun is nearly all crack. The bark in the middle is what a phone's loudspeaker can
+    // carry, which plays nothing deep. (Measured by tools/sound-check.mjs; nobody had heard it when this was written.)
+    function gun(strength, side) {
+      var s = Math.max(0.15, Math.min(1.7, strength)), loud = mix.blow * 0.8 * Math.pow(s, 0.7), t = ctx.currentTime + 0.003;
+      var p = once(side, loud), tune = span(0.92, 1.1) * (1.25 - 0.28 * s), long = 0.12 + 0.34 * s;
+      clearAfter(tone(p.node, t, 150 * tune, 38 * tune, 0.2 + 0.1 * s, 0.4 + 0.5 * s, 0.002, long * 1.4), p);
+      tone(p.node, t, 420 * tune, 130 * tune, 0.09, 0.7, 0.002, 0.14, 'triangle');
+      var crack = sieve('bandpass', 1500 * tune, 0.6), snap = sieve('highpass', 3600, 0.7), body = sieve('lowpass', 900, 0.6), bark = sieve('bandpass', 620 * tune, 0.8);
+      crack.connect(p.node); snap.connect(p.node); body.connect(p.node); bark.connect(p.node);
+      puff(bark, t + 0.002, 1.5 + 1.1 * s, 0.002, 0.09 + 0.1 * s);
+      body.frequency.setValueAtTime(900, t); body.frequency.exponentialRampToValueAtTime(160, t + long);
+      puff(snap, t, 0.8, 0.0008, 0.03);
+      puff(crack, t, 1.4, 0.001, 0.06 + 0.05 * s);
+      puff(body, t + 0.006, 0.5 + 1.0 * s, 0.006, long);
+      if (s > 0.9) puff(body, t + 0.24, 0.35 * s, 0.05, long * 1.6);
+    }
+    var lastHit = [-9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -9, -9], apart = [0.06, 0.09, 0.12, 0.05, 0.6, 0.04, 0.04, 0.5, 0.5, 0.15, 0.6, 0.035];
     function hit(kind, strength, side) {
       var t = ctx.currentTime;
       if (!(kind >= 0 && kind < lastHit.length) || t - lastHit[kind] < apart[kind]) return;
@@ -1078,6 +1100,7 @@
       else if (kind === HIT.caught) caught(side);
       else if (kind === HIT.beep) beep(strength, side);
       else if (kind === HIT.burst) burst(side);
+      else if (kind === HIT.gun) gun(strength, side);
       else tick();
     }
 
@@ -1270,9 +1293,9 @@
   // -------------------------------------------------------------------------------------------- the game
   createUnityInstance(canvas, {
     arguments: [],
-    dataUrl: "Build/c2d5b495d3cb2680525fc41ddfc5578f.data.unityweb",
-    frameworkUrl: "Build/a9cf57aaddb0a55bb713ce9e946b2ad1.framework.js.unityweb",
-    codeUrl: "Build/ce2327aa8a98bd06afde4b807448f51c.wasm.unityweb",
+    dataUrl: "Build/a76c02c0dc201a674442fb129606dd32.data.unityweb",
+    frameworkUrl: "Build/6c1aa5ef226e693af74d914743f9aa5a.framework.js.unityweb",
+    codeUrl: "Build/1b6bc4f04de1fc908d1cf739040b72ee.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Ink Valley",
     productName: "Moving Cities",

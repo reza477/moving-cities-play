@@ -177,6 +177,7 @@
         if (peers.size >= 8) return;
         p = { id: m.i, name: 'A traveller', hull: 'round', x: 0, y: 0, m: 0, on: false, purse: [0, 0, 0], catches: 0, wins: 0, since: now, seen: now, steps: [], fresh: true };
         peers.set(m.i, p);
+        lastFull = 0;                      // answer a newcomer at once, not at the next full word: they are asking who is here
       }
       p.seen = now;
       if (m.t === 'p') {
@@ -203,8 +204,10 @@
   }
 
   var joinedAt = 0, retry = 0, tries = 0;
+  var began = false;                 // this player started the company (and has the word to give away), or was asked into it
   function connect(theWord, asHost) {
     leave(true);
+    began = !!asHost;
     word = theWord; status = 'joining'; why = ''; joinedAt = Date.now(); tries = 0;
     changed();
     return keys(word).then(function (k) {
@@ -325,7 +328,10 @@
           svg.appendChild(p.mark);
         }
         p.mark.removeAttribute('display');
-        p.mark.setAttribute('cx', at.x - world.west); p.mark.setAttribute('cy', at.y);
+        // (on a land this wide a friend is often beyond the small chart's window: then marked at its edge, on that side)
+        var c = window.valleyAtlas.onChart(at.x, at.y);
+        p.mark.setAttribute('cx', c[0]); p.mark.setAttribute('cy', c[1]);
+        p.mark.classList.toggle('away', c[2]);
         if (p.mark.getAttribute('fill') !== colour) p.mark.setAttribute('fill', colour);
       }
     });
@@ -411,6 +417,12 @@
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Travel together');
   document.body.appendChild(sheet);
   function link() { return location.origin + location.pathname + '?company=' + word; }
+  // On the title page the way on is a button of its own: whoever came in by an invitation has nothing to give away, and
+  // stood before a paper that covered "Enter the valley" with only its small cross to press (27 December 2026).
+  function welcome() {
+    var with_ = others().filter(function (p) { return p.name; }).map(function (p) { return '<b>' + esc(p.name) + '</b>'; });
+    return 'You are in company' + (with_.length ? ' with ' + with_.join(with_.length > 2 ? ', ' : ' and ') : '') + '. Choose your city and set out: you will see one another\'s cities on the land.';
+  }
   function drawSheet() {
     var on = status === 'together' || status === 'lost', busy = status === 'joining';
     var asked = tidyWord(new URLSearchParams(location.search).get('company'));
@@ -419,11 +431,13 @@
     var name = '<label class="field"><span>Your name on the map</span><input id="together-name" type="text" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" value="' + esc(me.name) + '" placeholder="A traveller"></label>';
     var body;
     if (on) {
-      var list = [{ id: me.id, name: (me.name || 'You') + ' (you)', hull: me.hull, purse: playing ? purse() : [0, 0, 0], catches: catches, wins: wins, on: playing, mine: true }].concat(others());
+      var go = '<button type="button" class="' + (began ? 'plain' : 'seal') + '" id="together-go">Choose your city</button>';
+      var list = [{ id: me.id, name: me.name ? me.name + ' (you)' : 'You', hull: me.hull, purse: playing ? purse() : [0, 0, 0], catches: catches, wins: wins, on: playing, mine: true }].concat(others());
       body = '<p class="word">The company\'s word <b>' + esc(word) + '</b></p>' +
-        '<p class="how">Give the word, or the invitation, to up to three others. Each opens the game, ' + say('clicks', 'taps') + ' <i>Travel together</i> and joins with it.</p>' +
-        '<div class="pair"><button type="button" class="seal" id="together-share">' + (navigator.share ? 'Send the invitation' : 'Copy the invitation') + '</button>' +
-        '<button type="button" class="plain" id="together-leave">Leave the company</button></div>' +
+        '<p class="how">' + (began || playing ? 'Give the word, or the invitation, to up to three others. Each opens the game, ' + say('clicks', 'taps') + ' <i>Travel together</i> and joins with it.' : welcome()) + '</p>' +
+        '<div class="pair">' + (began || playing ? '' : go) +
+        '<button type="button" class="' + (began || playing ? 'seal' : 'plain') + '" id="together-share">' + (navigator.share ? 'Send the invitation' : 'Copy the invitation') + '</button>' +
+        (began && !playing ? go : '') + '<button type="button" class="plain" id="together-leave">Leave the company</button></div>' +
         '<table><thead><tr><th>Traveller</th><th>City</th><th>Timber</th><th>Scrap</th><th>Rations</th><th>Caught</th></tr></thead><tbody>' +
         list.map(function (p) {
           return '<tr class="' + (p.on ? '' : 'away') + '"><td><i style="background:' + colourOf(p.id) + '"></i>' + esc(p.name) + '</td><td>' + esc((HULLS[p.hull] || HULLS.round).title) +
@@ -432,11 +446,14 @@
         (status === 'lost' ? '<p class="status">The meeting place has gone quiet. Trying again…</p>' : '') + name +
         '<p class="small">Use a nickname, not your real name. It passes, with your city\'s place and tally, through a free public relay, lightly scrambled. Each traveller keeps their own journey: you see one another, and cannot yet fight or trade.</p>';
     } else {
-      body = '<p class="how">Each traveller plays on their own phone or computer and sees the others\' cities on the land. One starts a company and gives its word to the rest.</p>' + name +
-        '<div class="pair"><button type="button" class="seal" id="together-host"' + (busy ? ' disabled' : '') + '>Start a company</button></div>' +
-        '<label class="field join"><span>Or join one: its word</span><input id="together-word" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" value="' + esc(asked) + '" placeholder="five letters">' +
-        '<button type="button" class="seal" id="together-join"' + (busy ? ' disabled' : '') + '>Join</button></label>' +
-        '<p class="status">' + esc(busy ? 'Finding the meeting place…' : why) + '</p>' +
+      // who opened an invitation is asked to join first; who only looked in, to start a company or join one
+      var invited = asked.length === 5, off = busy ? ' disabled' : '';
+      var start = '<div class="pair"><button type="button" class="' + (invited ? 'plain' : 'seal') + '" id="together-host"' + off + '>Start a company' + (invited ? ' of your own' : '') + '</button></div>';
+      var join = '<label class="field join"><span>' + (invited ? 'The company\'s word' : 'Or join one: its word') + '</span><input id="together-word" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" value="' + esc(asked) + '" placeholder="five letters">' +
+        '<button type="button" class="seal" id="together-join"' + off + '>Join</button></label>';
+      var said = '<p class="status">' + esc(busy ? 'Finding the meeting place…' : why) + '</p>';
+      body = (invited ? '<p class="how"><b>You are invited to travel in company.</b> Each traveller plays on their own phone or computer and sees the others\' cities on the land.</p>' + name + join + said + start
+        : '<p class="how">Each traveller plays on their own phone or computer and sees the others\' cities on the land. One starts a company and gives its word to the rest.</p>' + name + start + join + said) +
         '<p class="small">Nothing is installed and no account is needed. Use a nickname, not your real name: it passes, with your city\'s place, through a free public relay, lightly scrambled.</p>';
     }
     // keep what is being typed, and where
@@ -464,7 +481,7 @@
     if (e.target === sheet) { shutSheet(); return; }                  // a press on the veil puts the paper away
     var t = e.target.closest ? e.target.closest('button') : null;
     if (!t) return;
-    if (t.classList.contains('shut')) { shutSheet(); return; }
+    if (t.classList.contains('shut') || t.id === 'together-go') { shutSheet(); return; }
     takeName();
     if (t.id === 'together-host') { host().then(function () { drawSheet(); }); drawSheet(); }
     else if (t.id === 'together-join') {
@@ -512,7 +529,7 @@
     host: host, join: function (w) { return connect(tidyWord(w), false); }, leave: leave, open: openSheet, shut: shutSheet,
     get word() { return word; }, get status() { return status; }, get why() { return why; }, get me() { return { id: me.id, name: me.name, hull: me.hull }; },
     set name(n) { me.name = tidyName(n); store('name', me.name); lastFull = 0; drawRoster(); },
-    get others() { return others().map(function (p) { var s = p.steps[p.steps.length - 1]; return { id: p.id, name: p.name, hull: p.hull, on: p.on, x: s ? s.x : null, y: s ? s.y : null, moving: p.m, purse: p.purse, catches: p.catches, shown: !!(p.el && !p.el.hidden) }; }); },
+    get others() { return others().map(function (p) { var s = p.steps[p.steps.length - 1]; return { id: p.id, name: p.name, hull: p.hull, on: p.on, colour: colourOf(p.id), x: s ? s.x : null, y: s ? s.y : null, moving: p.m, purse: p.purse, catches: p.catches, shown: !!(p.el && !p.el.hidden) }; }); },
     relays: RELAYS
   };
 }());

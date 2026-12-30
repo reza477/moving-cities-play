@@ -35,7 +35,7 @@
     <div id="purse" aria-label="City supplies">${goods.map((n,i)=>'<span class="good" data-tip="'+tipOf(n[0].toUpperCase()+n.slice(1),'',uses[i])+'">'+icons[i]+'<b id="s'+i+'"></b><span>'+n+'</span></span>').join('')}</div>
     <div id="compass">
       <div id="wet" hidden>Crossing water</div>
-      <button id="chart" aria-label="Look around the world map" data-tip="${tipOf('World chart','','Click or drag to look anywhere. The red mark is your city. The small marks are cities you can hunt.')}"></button>
+      <button id="chart" aria-label="Look around the world map" data-tip="${tipOf('The chart','','The land round here. Click or drag to look there. The red mark is your city; the small marks are cities you can hunt.')}"></button>
       <div class="compass-row"><button id="locate" aria-label="Find my city" data-tip="${tipOf('Find my city','H','Bring the view back to your city.')}">${icons[4]}</button><span id="province"></span></div>
     </div>
     <div id="controls"><button id="visit" data-tip="${tipOf('Town','T','Look inside your city and give its buildings orders.')}">${icons[3]} Town</button><button id="pace" aria-label="Travel speed" data-tip="${tipOf('Travel speed','F','Run time four times faster, and back again.')}">1×</button></div>
@@ -197,14 +197,41 @@
     catch (_) { root.dataset.unsaved = 'true'; }
     supplies();
   }
+  // The small chart is a window on the land, 5760 stage pixels across: all of it until the great map (27 December 2026), and
+  // since then the part round where the player is looking, so that it stays large enough to read. It slides along with the
+  // view, and holds still under a finger or a mouse pressed on it. The whole land is on the great chart (realms.js).
+  // One of the chart's own units is `unit` stage pixels; its marks are placed from the land's west edge.
+  const SPAN = 5760;
+  let unit = 1, chartHigh = 2560, chartAt = null, chartDrawn = null, chartHeld = false, chartSvg, rose;
+  function slide() {
+    if (!view || !chartSvg) return;
+    const lie = (v,span,all) => Math.max(0,Math.min(all-span,v-span/2));
+    const x = lie(view.x-world.west,SPAN,world.wide), y = lie(view.y,chartHigh,world.height);
+    if (!chartAt) chartAt = [x,y];
+    else if (!chartHeld) {
+      const dx = x-chartAt[0], dy = y-chartAt[1];
+      chartAt = Math.abs(dx)+Math.abs(dy) < 4 ? [x,y] : [chartAt[0]+dx*.16,chartAt[1]+dy*.16];
+    }
+    if (chartDrawn && Math.abs(chartDrawn[0]-chartAt[0])+Math.abs(chartDrawn[1]-chartAt[1]) < 5) return;
+    chartDrawn = chartAt;
+    const [a,b] = chartAt.map(Math.round);
+    chartSvg.setAttribute('viewBox',a+' '+b+' '+SPAN+' '+chartHigh);
+    rose.setAttribute('transform','translate('+(a+250)+' '+(b+chartHigh-270)+')');
+    // the painting, and the veil realms.js lays over it, are the whole land, slid along behind the window
+    chart.querySelectorAll('img,.veil').forEach(e=>{
+      e.style.width = perc(world.wide/SPAN); e.style.height = perc(world.height/chartHigh);
+      e.style.transform = 'translate('+(-a/world.wide*100)+'%,'+(-b/world.height*100)+'%)';
+    });
+    return true;
+  }
   function chartMap() {
-    // The land itself, drawn small (chart.jpg: the game's own picture of all of it, warmed and darkened at
-    // the edges by tools/make_chart.py), with what moves on it drawn over: the part in view left bright and
-    // the rest in shade, the stops, the small cities that can be hunted, a rumour of the one under the
-    // ground, and the player's city. Everything shares the game's own rectangle, in its own pixels.
-    const W = world.wide, H = world.height;
+    // The land itself, drawn small (chart.jpg, made by tools/make_chart.py), with what moves on it drawn over: the part in
+    // view left bright and the rest in shade, the stops, the small cities that can be hunted, a rumour of the one under the
+    // ground, and the player's city. (realms.js lays its veil between the two, over what is not yet known.)
+    const W = SPAN, H = chartHigh = Math.min(world.height, Math.round(SPAN*world.height/world.wide));
+    chartAt = chartDrawn = null;
     chart.style.aspectRatio = W+' / '+H;
-    const dots = world.sites.map((s,i)=>s.label ? '<circle data-site="'+i+'" cx="'+(s.x-world.west)+'" cy="'+s.y+'" r="30"/>' : '').join('');
+    const dots = world.sites.map((s,i)=>s.label ? '<circle data-site="'+i+'" cx="'+Math.round((s.x-world.west)/unit)+'" cy="'+Math.round(s.y/unit)+'" r="30"/>' : '').join('');
     chart.innerHTML = `<img src="chart.jpg" alt="" draggable="false"><svg aria-hidden="true" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
       <path id="chart-shade" fill-rule="evenodd"/>
       <g id="chart-rose" transform="translate(250 ${H-270})"><path d="M0-190 44-44 190 0 44 44 0 190-44 44-190 0-44-44Z"/><circle r="26"/></g>
@@ -214,7 +241,7 @@
       <rect id="view-area"/>
       <g id="here"><circle class="pulse" r="110"><animate attributeName="r" values="110;420" dur="1.9s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="1.9s" repeatCount="indefinite"/></circle><circle class="pin" r="104"/></g>
     </svg>`;
-    city=$('here'); frameBox=$('view-area'); frameEdge=$('view-edge'); shade=$('chart-shade'); herdBox=$('chart-herd');
+    city=$('here'); frameBox=$('view-area'); frameEdge=$('view-edge'); shade=$('chart-shade'); herdBox=$('chart-herd'); chartSvg=chart.querySelector('svg'); rose=$('chart-rose');
     herdNodes=[]; lastHerd=null; chartSite=-2;
   }
   // The small cities on the chart, as hunt.js last heard of them (twice a second). The marks are kept and
@@ -232,18 +259,21 @@
     }
     herd.forEach((q,i)=>{
       const node = herdNodes[i].node;
-      node.setAttribute('transform','translate('+(q.x-world.west)+' '+q.y+')');
+      node.setAttribute('transform','translate('+(q.x-world.west)/unit+' '+q.y/unit+')');
       node.classList.toggle('hunted',!!q.hunted);
+      // (the great map: a small city is marked only where the crew have been; realms.js knows where that is)
+      node.classList.toggle('unseen',q.kind !== 'rumour' && !q.hunted && !!window.valleyRealms && !window.valleyRealms.sees(q.x,q.y));
     });
   }
   function pan(e) {
     const b = chart.querySelector('svg').getBoundingClientRect();
-    const x = clip((e.clientX-b.left)/b.width,1), y = clip((e.clientY-b.top)/b.height,1);
-    order('look:'+Math.round(world.west+x*world.wide)+':'+Math.round(y*world.height));
+    const x = clip((e.clientX-b.left)/b.width,1), y = clip((e.clientY-b.top)/b.height,1), at = chartAt || [0,0];
+    order('look:'+Math.round(world.west+at[0]+x*SPAN)+':'+Math.round(at[1]+y*chartHigh));
     window.lesson.did.looked = true;
     window.teach();
   }
-  chart.onpointerdown = e=>{chart.setPointerCapture(e.pointerId);pan(e);};
+  chart.onpointerdown = e=>{chartHeld=true;chart.setPointerCapture(e.pointerId);pan(e);};
+  chart.onlostpointercapture = ()=>{chartHeld=false;};
   chart.onpointermove = e=>{if(chart.hasPointerCapture(e.pointerId))pan(e);};
   chart.onclick = e=>{if (!e.detail) order('home');};
   $('locate').onclick=()=>order('home');
@@ -529,6 +559,13 @@
     speech.style.top=perc((bottom-rect.top)/rect.height);
     speech.style.setProperty('--tail',clip(target-left-7,width-20)+'px');
   }
+  // Where a city's mark goes on the small chart. One beyond the chart's window is marked at its edge, on the side where it is
+  // (the third is then true). The others' cities are marked this way too (together.js).
+  function onChart(x,y) {
+    const px=x-(world ? world.west : 0), at=chartAt || [0,0], keep=(v,from,span)=>Math.max(from+170,Math.min(from+span-170,v));
+    const nx=keep(px,at[0],SPAN), ny=keep(y,at[1],chartHigh);
+    return [nx,ny,Math.abs(nx-px)+Math.abs(ny-y)>200];
+  }
   function frame(x,y,w,h,tx,ty,site,moving,wet,cx,cy,scale,line,sx,sy,fast) {
     if (!saved) return;
     const now=Date.now(), opened=scale>.58;
@@ -562,16 +599,18 @@
         dot.classList.toggle('bound',on); dot.setAttribute('r',on?48:30);
       });
     }
+    const slid=slide();
     const token=[Math.round(x),Math.round(y),Math.round(tx),Math.round(ty),w,h,wet,fast].join('/');
-    if (token===previous) return;
+    if (token===previous && !slid) return;
     previous=token;
-    city.setAttribute('transform','translate('+(tx-world.west)+' '+ty+')');
-    const vx=x-world.west-w/2, vy=y-h/2;
-    [frameBox,frameEdge].forEach(r=>{r.setAttribute('x',vx);r.setAttribute('y',vy);r.setAttribute('width',w);r.setAttribute('height',h);});
-    shade.setAttribute('d','M0 0H'+world.wide+'V'+world.height+'H0ZM'+vx+' '+vy+'h'+w+'v'+h+'h'+(-w)+'Z');
-    // Keep the old valley boundary fixed, even when the southern provinces grow.
-    const east = x >= world.west + 3454, south = y >= 864;
-    $('province').textContent=south ? (east?'Ash Fields':'Saltwash') : (east?'Iron Downs':'Copper Ford');
+    const [nx,ny,away]=onChart(tx,ty);
+    city.setAttribute('transform','translate('+nx+' '+ny+')');
+    city.classList.toggle('away',away);
+    const vx=(x-world.west-w/2)/unit, vy=(y-h/2)/unit, vw=w/unit, vh=h/unit;
+    [frameBox,frameEdge].forEach(r=>{r.setAttribute('x',vx);r.setAttribute('y',vy);r.setAttribute('width',vw);r.setAttribute('height',vh);});
+    shade.setAttribute('d','M'+chartAt[0]+' '+chartAt[1]+'h'+SPAN+'v'+chartHigh+'h'+(-SPAN)+'ZM'+vx+' '+vy+'h'+vw+'v'+vh+'h'+(-vw)+'Z');
+    // (realms.js knows the ten countries, and the four provinces the old land was divided into)
+    $('province').textContent=window.valleyRealms ? window.valleyRealms.label(x,y) : '';
     $('wet').hidden=!wet;
     if(wet) $('wet').textContent='Wading · '+(family==='beast'?'75%':'45%')+' speed';
     $('pace').textContent=fast?'4×':'1×';
@@ -600,7 +639,8 @@
     load.forEach((n,i)=>{ if (n>0) saved.stock[i]=Math.max(0,saved.stock[i]-n); });
     write(); render();
   }
-  window.valleyAtlas={start,frame,tip:lessonTip,beckon,gain,lose,
+  window.valleyAtlas={start,frame,tip:lessonTip,beckon,gain,lose,onChart,
+    get chartUnit(){return unit;},
     get guard(){return saved ? saved.guard() : 0;},
     // the town as a siege needs it (siege-view.js): its buildings, their levels and names, its hull and guard
     get town(){return saved ? {key, title:saved.ship[0], names:saved.ship.slice(5,10), levels:saved.levels.slice(),

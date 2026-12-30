@@ -24,23 +24,27 @@
     places: ['Five places', function () { return 'Collect at five different places.' + count(state.places.length, 5); }],
     hunt: ['The hunt', function () { return say('Click a small city and chase it down.', 'Tap a small city and chase it down.'); }],
     full: ['A full town', function () { return 'Have all five buildings standing.'; }],
-    lands: ['The four provinces', function () { return 'Travel in Copper Ford, Iron Downs, Saltwash and Ash Fields.' + count(state.lands.length, 4); }],
+    lands: ['Four countries', function () { return 'Cross into three countries beyond the Copper Ford.' + count(lands(), 4); }],
     hunter: ['A seasoned hunter', function () { return 'Catch five small cities.' + count(state.catches, 5); }],
     mole: ['What moves under the ground', function () { return 'Find the burrowing city: listen for it, and look for ripples in the earth.'; }],
     battle: ['Colours struck', function () { return 'Beat a rival city in battle.'; }],
+    sights: ['Twenty places found', function () { return 'Pass close by twenty places: the great chart keeps them.' + count(sights(), 20); }],
     high: ['A great house', function () { return 'Raise a building to its highest level.'; }],
+    world: ['The whole chart', function () { return 'Find all ten countries, the sea among them.' + count(lands(), 10); }],
     company: ['Good company', function () { return 'Travel with another player: Travel together, on the title page.'; }]
   };
+  // (what is known of the land is kept by realms.js)
+  function lands() { return window.valleyRealms ? window.valleyRealms.known.realms.length : 0; }
+  function sights() { return window.valleyRealms ? window.valleyRealms.known.places.length : 0; }
   var ORDER = Object.keys(DEEDS);
   function count(n, of) { return n > 0 && n < of ? ' (' + n + ' of ' + of + ')' : ''; }
 
-  var state = { done: {}, places: [], lands: [], catches: 0 };
+  var state = { done: {}, places: [], catches: 0 };
   try {
     var kept = JSON.parse(localStorage.getItem('inkvalley.deeds') || 'null');
     if (kept && typeof kept === 'object') {
       if (kept.done && typeof kept.done === 'object') ORDER.forEach(function (id) { if (kept.done[id]) state.done[id] = +kept.done[id] || 1; });
       if (Array.isArray(kept.places)) state.places = kept.places.filter(function (p) { return typeof p === 'string'; }).slice(0, 60);
-      if (Array.isArray(kept.lands)) state.lands = kept.lands.filter(function (p) { return typeof p === 'string'; }).slice(0, 4);
       if (kept.catches > 0) state.catches = Math.min(1e6, kept.catches | 0);
     }
   } catch (e) { /* nothing kept, or nothing can be: the deeds start afresh */ }
@@ -55,6 +59,9 @@
   var waiting = [], showing = 0, playing = false;
   function show() {
     if (showing || !waiting.length) return;
+    // (a teaching line of the helm's stands in the same place: after it. It is never up for long)
+    var help = document.getElementById('helm-hint');
+    if (help && !help.hidden && help.offsetHeight) { showing = setTimeout(function () { showing = 0; show(); }, 500); return; }
     var id = waiting.shift();
     ribbon.innerHTML = '<small>Deed done · ' + tally() + ' of ' + ORDER.length + '</small><b>' + esc(DEEDS[id][0]) + '</b>';
     ribbon.hidden = false;
@@ -74,22 +81,18 @@
   }
 
   // ------------------------------------------------------------------------------------------ listening
-  var hull = '', world = null, lastLook = 0;
+  var hull = '';
   var atlas = window.valleyAtlas;
   if (atlas) {
-    var start = atlas.start, frame = atlas.frame;
-    atlas.start = function (which, map) { hull = which; world = map; playing = true; start.apply(atlas, arguments); draw(); };
-    atlas.frame = function (x, y, w, h, tx, ty) {
-      frame.apply(atlas, arguments);
-      var now = Date.now();
-      if (now - lastLook < 1500 || !world || state.done.lands) return;
-      lastLook = now;
-      // (the provinces as the chart names them: atlas.js)
-      var east = tx >= world.west + 3454, south = ty >= 864;
-      var land = south ? (east ? 'Ash Fields' : 'Saltwash') : (east ? 'Iron Downs' : 'Copper Ford');
-      if (state.lands.indexOf(land) < 0) { state.lands.push(land); keep(); if (state.lands.length >= 4) did('lands'); else draw(); }
-    };
+    var start = atlas.start;
+    atlas.start = function (which) { hull = which; playing = true; start.apply(atlas, arguments); draw(); };
   }
+  if (window.valleyRealms) window.valleyRealms.onchange(function () {
+    if (lands() >= 4) did('lands');
+    if (lands() >= 10) did('world');
+    if (sights() >= 20) did('sights');
+    draw();
+  });
   window.addEventListener('inkvalley-tell', function (e) {
     var a = String(e.detail).split(':');
     if (a[0] === 'sent') did('out');

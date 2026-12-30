@@ -864,7 +864,8 @@
         '<animate attributeName="opacity" values=".95;0" dur="1.2s" repeatCount="indefinite"/></circle><path d="M0-120 100 0 0 120-100 0Z"/>';
       chartSvg.appendChild(g);
     }
-    g.setAttribute('transform', 'translate(' + Math.round(rivalAt.x - west) + ' ' + Math.round(rivalAt.y) + ')');
+    var unit = window.valleyAtlas.chartUnit || 1;
+    g.setAttribute('transform', 'translate(' + Math.round((rivalAt.x - west) / unit) + ' ' + Math.round(rivalAt.y / unit) + ')');
   }
 
   // What the game must hear: fire and hurt, for the fires on the map, and how fast each city can go.
@@ -914,6 +915,19 @@
     range.className = 'range' + (phase === 'battle' && d > S.REACH ? ' far' : phase === 'battle' && d <= 300 ? ' near' : '');
   }
 
+  // Where the top bar is, in parts of the stage, for the rival's name to keep out from under it: on an upright phone
+  // the bar is as wide as the screen and a good way down it. (Measured twice a second: it moves only with the window.)
+  var barAt = null, barSeen = -1e9;
+  function barBox() {
+    var now = performance.now();
+    if (now - barSeen < 500) return barAt;
+    barSeen = now;
+    var b = bar.getBoundingClientRect(), s = bar.parentNode.getBoundingClientRect(), wide = tagBox.offsetWidth || 90, tall = tagBox.offsetHeight || 34;
+    barAt = !b.height || !s.width ? null
+      : { left: (b.left - s.left - wide / 2) / s.width, right: (b.right - s.left + wide / 2) / s.width, foot: (b.bottom - s.top + tall + 5) / s.height };
+    return barAt;
+  }
+
   // The rival's name over it on the map, or an arrow at the edge while it is out of sight. The panels' places
   // in and out of the town's window.
   function placeThings() {
@@ -931,8 +945,10 @@
     tagBox.hidden = !seen;
     arrow.hidden = seen;
     if (seen) {
+      var top = Math.max(0.1, fy), box = barBox();
+      if (box && fx > box.left && fx < box.right) top = Math.max(top, box.foot);
       tagBox.style.left = (fx * 100) + '%';
-      tagBox.style.top = (Math.max(0.1, fy) * 100) + '%';
+      tagBox.style.top = (top * 100) + '%';
       tagBox.querySelector('b').textContent = foe.name;
       tagBox.querySelector('.hull i').style.width = (100 * st.theirs.hp / st.theirs.max) + '%';
       tagBox.classList.toggle('beaten', st.theirs.hp <= 0);

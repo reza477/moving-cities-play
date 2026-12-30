@@ -1,0 +1,171 @@
+/* The great map on the page (realms.js, 27 December 2026): the veil over what is not known, the banner of a country, the line
+   for a place found, and the great chart. Where things stand at the window's edges follows screen.css's own measures. */
+
+/* ---- an emblem: ten of them in one picture, five across and two down */
+.realm-mark { display:inline-block; width:3em; height:3em; flex:none; background:url(realms.webp) 0 0/500% 200% no-repeat; border-radius:50%; }
+
+/* ---- the small chart */
+/* (the page gives every canvas the game's dark ground: these lie over a picture and must be clear) */
+#atlas #chart .veil { position:absolute; left:0; top:0; width:100%; height:100%; max-width:none; pointer-events:none; background:transparent; }
+#chart .prey.unseen { display:none; }
+#chart-sites circle.unseen { display:none; }
+#chart-sites circle.heard { fill:#fff2d140; stroke:#5c3a1c; stroke-dasharray:26 20; }
+#atlas .compass-row { min-width:0; }
+#atlas #province { flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#atlas #unroll { color:var(--brass); padding:.3em .25em .22em .5em; }
+#atlas #unroll svg { width:1em; height:1em; }
+#atlas #unroll:hover { color:#ffda92; }
+
+/* ---- a country is entered: its emblem and its name across the head of the land */
+#realm-banner {
+  position:absolute; left:50%; top:max(14%, calc(var(--top, 2%) + 6.4em)); transform:translateX(-50%); z-index:3; pointer-events:none;
+  display:flex; align-items:center; gap:.7em; box-sizing:border-box; max-width:92%; padding:.4em 1.7em .4em .5em; color:#fff2d1;
+  font:clamp(13px, min(1.25vw, 2.3dvh), 23px)/1.15 Georgia,"Times New Roman",serif; white-space:nowrap;
+  background:linear-gradient(90deg, #14302ff2, #1d3e3beb 62%, #1d3e3b00); border-radius:3.4em .4em .4em 3.4em;
+  text-shadow:0 1px 2px #06181a, 0 0 8px #06181a; animation:realm-in .7s cubic-bezier(.2,1.2,.4,1) both, realm-out .7s ease-in 2.3s forwards;
+}
+#realm-banner.first { font-size:clamp(16px, min(1.7vw, 3.1dvh), 31px); animation:realm-in .8s cubic-bezier(.2,1.2,.4,1) both, realm-out .8s ease-in 4.8s forwards; }
+#realm-banner[hidden], .choosing #realm-banner { display:none; }
+#realm-banner .realm-mark { width:3.5em; height:3.5em; box-shadow:0 3px 12px #0b1a1c99; }
+#realm-banner span { display:grid; }
+#realm-banner small { font:bold .5em/1.3 system-ui,sans-serif; letter-spacing:.17em; text-transform:uppercase; color:#f1c977; }
+#realm-banner b { font-weight:normal; font-size:1.5em; font-variant:small-caps; letter-spacing:.02em; }
+#realm-banner em { font-size:.86em; color:#e9dcb8; }
+@keyframes realm-in { from { opacity:0; transform:translateX(-56%); } }
+@keyframes realm-out { to { opacity:0; transform:translateX(-45%); } }
+
+/* ---- a place is found, or heard of: where the deeds' ribbon stands (screen.css), whose turn it waits for */
+#find-note {
+  position:absolute; left:50%; bottom:calc(var(--arrow-height, 40px) + 4.1em + var(--sb, 0px)); transform:translateX(-50%); z-index:3; pointer-events:none;
+  box-sizing:border-box; width:max-content; max-width:min(34em, 84%); padding:.3em 1.4em .42em; text-align:center; color:#38251b;
+  font:clamp(13px, min(1.12vw, 2dvh), 21px)/1.2 Georgia,"Times New Roman",serif;
+  background:linear-gradient(105deg,#f1d49e,#faebc8 20%,#f8e6ba 75%,#efd09a); border:1px solid #704a21; outline:1px solid #d6ad69; border-radius:.42em;
+  box-shadow:0 6px 18px #1d120780; animation:deed-in .5s cubic-bezier(.2,1.5,.4,1) both;
+}
+#find-note[hidden], .choosing #find-note, #stage.guiding #find-note, #stage.charting-land #find-note { display:none; }
+#find-note small { display:block; font:bold .64em/1.3 system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; color:#8c5a26; }
+#find-note b { font-weight:normal; font-size:1.24em; font-variant:small-caps; color:#193735; }
+#find-note em { margin-left:.6em; font-size:.94em; color:#5d4632; }
+@media (pointer:coarse) { #find-note { bottom:calc(var(--foot) + 66px); } }
+@media (pointer:coarse) and (max-width:760px) and (orientation:landscape) { #find-note { bottom:calc(var(--foot) + 62px + 3.6em); } }
+@media (max-width:700px) and (orientation:portrait) {
+  #find-note { bottom:calc(var(--foot) + 134px + 4.4em); max-width:92%; }
+  #find-note em { display:block; margin:0; }
+  #realm-banner { top:calc(var(--row2) + 4.6em); padding-right:1em; }
+  #realm-banner.first { font-size:15px; }
+}
+
+/* ---- the great chart: all the land on one sheet */
+#great-chart {
+  position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+  padding:max(10px, var(--st)) max(10px, var(--sr)) max(10px, var(--sb)) max(10px, var(--sl)); background:#0d1c1cb8; color:#38251b;
+  font:clamp(12px, min(1.05vw, 2.1dvh), 19px)/1.25 Georgia,"Times New Roman",serif; animation:chart-in .28s ease-out both;
+}
+#great-chart[hidden] { display:none; }
+@keyframes chart-in { from { opacity:0; } }
+#great-chart .sheet {
+  display:flex; flex-direction:column; width:min(100%, 168dvh); max-height:100%; box-sizing:border-box; padding:.55em .9em .7em;
+  background:linear-gradient(105deg,#f1d49e,#faebc8 20%,#f8e6ba 75%,#efd09a); border:2px solid #704a21; outline:1px solid #d6ad69; border-radius:.44em;
+  box-shadow:inset 0 0 0 3px #ffe2ae, inset 0 0 0 4px #ab824975, 0 12px 40px #140d06aa;
+}
+#great-chart header { display:flex; align-items:baseline; gap:1em; padding:0 .2em .3em; }
+#great-chart h2 { margin:0; font-size:1.6em; line-height:1.1; font-weight:normal; font-variant:small-caps; color:#193735; }
+#great-chart .tally { margin:0; font-style:italic; color:#6b5038; }
+#great-chart button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; }
+#great-chart .closer {
+  align-self:center; margin-left:auto; display:flex; align-items:center; gap:.4em; min-height:2em; padding:.15em .8em; border:1px solid #704a21; border-radius:.36em; background:#fff4d9;
+}
+#great-chart .closer svg { width:1.15em; height:1.15em; }
+#great-chart.near .closer .more { display:none; }
+#great-chart.near .table { overflow:auto; cursor:grab; scrollbar-width:thin; }
+#great-chart.near .land { width:max(250%, 1500px); }
+#great-chart .shut { align-self:center; width:2em; height:2em; border:0; background:none; font-size:1.3em; line-height:1; color:#704a21; }
+#great-chart .table { position:relative; flex:0 1 auto; min-height:0; overflow:auto hidden; -webkit-overflow-scrolling:touch; border:1px solid #4d331d; background:#b99a62; }
+#great-chart .land { position:relative; width:100%; aspect-ratio:9 / 4; cursor:crosshair; }
+#great-chart .land :is(img, canvas, .names, .marks) { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#great-chart .land img { user-select:none; -webkit-user-select:none; }
+#great-chart .land canvas, #great-chart .names, #great-chart .you, #great-chart .friends { pointer-events:none; }
+#great-chart .friends i { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:var(--flag,#356f7e); border:2px solid #fff6ce;
+  box-sizing:border-box; box-shadow:0 0 0 1.4px #3a2412, 0 2px 5px #0007; }
+#great-chart .friends b { position:absolute; left:50%; bottom:calc(100% + 3px); transform:translateX(-50%); padding:.08em .5em .12em; border-radius:.3em; background:var(--flag,#356f7e);
+  color:#fff8e4; font:italic bold .74rem/1.25 Georgia,'Times New Roman',serif; white-space:nowrap; box-shadow:0 1px 3px #0006; }
+#great-chart .land canvas { background:transparent; }
+#great-chart .marks { pointer-events:none; }
+#great-chart .names span {
+  position:absolute; transform:translate(-50%,-50%); white-space:nowrap; font-size:1.18em; font-variant:small-caps; font-style:italic; letter-spacing:.06em;
+  color:#2b1a0f; text-shadow:0 0 3px #fff3d5, 0 0 6px #fff3d5, 0 0 10px #fff3d5, 0 0 14px #fff3d5;
+}
+#great-chart .names span.unknown { font-size:2em; font-style:normal; color:#7d5a3099; text-shadow:none; }
+#great-chart .marks button { position:absolute; width:30px; height:30px; margin:-15px 0 0 -15px; padding:0; border:0; background:none; pointer-events:auto; }
+#great-chart .marks button::before {
+  content:""; position:absolute; inset:9px; border-radius:50%; background:#f0bb4c; border:1.6px solid #2c1c12; box-shadow:0 0 0 1.4px #fff2d1; transition:inset .15s;
+}
+#great-chart .marks button.seen::before { background:#fff2d1; }
+#great-chart .marks button.heard::before {
+  content:"?"; inset:6px; display:grid; place-items:center; background:#fff2d1e0; border-style:dashed; box-shadow:none; color:#7c2716; font:bold 12px/1 Georgia,serif;
+}
+#great-chart .marks button:hover::before, #great-chart .marks button.on::before { inset:5px; }
+#great-chart .marks button.on::before { background:#c8301b; border-color:#fff2d1; box-shadow:0 0 0 1.6px #2c1c12; }
+#great-chart .marks button:focus-visible { outline:3px solid #e6a940; border-radius:50%; }
+#great-chart .you { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; background:#c8301b; border:2px solid #fff6ce; box-sizing:border-box; box-shadow:0 0 0 1.4px #2c1c12; }
+#great-chart .you::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:2px solid #fff6ce; animation:you 1.9s ease-out infinite; }
+@keyframes you { from { opacity:.95; } to { opacity:0; transform:scale(3.4); } }
+#great-chart .known { display:flex; justify-content:space-between; gap:.3em; padding:.5em .1em .15em; }
+#great-chart .known span { flex:1 1 0; min-width:0; display:grid; justify-items:center; text-align:center; font-size:.8em; line-height:1.1; }
+#great-chart .known b { margin-top:.25em; font-weight:normal; font-style:italic; }
+#great-chart .known .realm-mark { width:min(4.4em, 7.4vw); height:min(4.4em, 7.4vw); }
+#great-chart .known .unknown .realm-mark { filter:grayscale(1) brightness(.62) sepia(.45) contrast(.8); opacity:.5; }
+#great-chart .known .unknown b { color:#8c7354; }
+#great-chart .card { display:flex; align-items:center; gap:1em; min-height:3.5em; margin-top:.2em; padding:.3em .2em 0; border-top:1px solid #ab824988; }
+#great-chart .card p { margin:0; font-style:italic; color:#6b5038; }
+#great-chart .card > div:first-child { flex:1 1 auto; min-width:0; }
+#great-chart .card b { font-weight:normal; font-size:1.3em; font-variant:small-caps; color:#193735; }
+#great-chart .card em { margin-left:.6em; color:#6b5038; }
+#great-chart .card span { display:block; }
+#great-chart .card .ways { flex:none; display:flex; gap:.5em; }
+#great-chart .card .ways button { min-height:2.7em; padding:.3em 1em; border-radius:.36em; border:1px solid #543722; background:#fff4d9; font-weight:bold; }
+#great-chart .card .ways .go { color:#fff2d1; background:linear-gradient(#a5412a,#7c2716); border-color:#4b170c; }
+#great-chart .card .ways small { display:block; font-weight:normal; font-size:.8em; opacity:.86; }
+#great-chart button:active { filter:brightness(.88); }
+@media (pointer:coarse) {
+  #great-chart .marks button { width:44px; height:44px; margin:-22px 0 0 -22px; }
+  #great-chart .marks button::before { inset:15px; } #great-chart .marks button.heard::before { inset:13px; }
+  #great-chart .marks button:hover::before { inset:15px; } #great-chart .marks button.on::before { inset:11px; }
+  #great-chart .shut { width:44px; height:44px; margin:-.3em -.3em -.3em 0; }
+  #great-chart .closer { min-height:36px; }
+  #great-chart .card .ways button { min-height:44px; }
+}
+/* a phone's small chart is narrow: the country's name lies along the foot of the picture, and the row below keeps its marks */
+@media (pointer:coarse) and (max-height:550px), (pointer:coarse) and (max-width:700px) {
+  #atlas .compass-row { position:relative; justify-content:space-between; }
+  #atlas #province {
+    position:absolute; left:0; right:0; bottom:calc(100% + 1px); padding:1.1em .3em .12em; text-align:center; color:#fff2d1; font-size:.94em; line-height:1.1;
+    background:linear-gradient(#14302f00, #14302fd9 78%); text-shadow:0 1px 2px #06181a; pointer-events:none;
+  }
+}
+/* a phone on its side: the names of the countries go, their emblems stay beside the tally */
+@media (max-height:550px) {
+  #great-chart { font-size:12.5px; padding-top:max(5px, var(--st)); }
+  #great-chart .sheet { padding:.25em .7em .4em; width:min(100%, 178dvh); }
+  #great-chart header { padding-bottom:.1em; } #great-chart h2 { font-size:1.3em; }
+  #great-chart .known { display:none; }
+  #great-chart .card { min-height:3.1em; margin-top:0; }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  /* the whole land is a hand's width here: its marks are points until one looks closer */
+  #great-chart:not(.near) .marks button::before { inset:18px; border-width:1px; box-shadow:0 0 0 1px #fff2d1; }
+  #great-chart:not(.near) .marks button.on::before { inset:15px; }
+  #great-chart:not(.near) .names span:not(.unknown) { font-size:.94em; } #great-chart:not(.near) .names span.unknown { font-size:1.3em; }
+  /* a place's card fills the foot of an upright phone: what is announced meanwhile goes to the head */
+  #stage:has(#stop:not([hidden])) :is(#deed-note, #find-note) { bottom:auto; top:calc(var(--row2) + 4.6em); }
+  #great-chart .sheet { width:100%; }
+  /* the tally under the name, the two buttons beside both; and closer, a window as tall as it is wide (closer() in realms.js) */
+  #great-chart header { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:0 .5em; padding-bottom:.45em; }
+  #great-chart h2 { font-size:1.35em; } #great-chart .tally { grid-area:2 / 1; } #great-chart .closer { grid-area:1 / 2 / 3; } #great-chart .shut { grid-area:1 / 3 / 3; margin:0 -.2em 0 0; }
+  #great-chart.near .known { display:none; }
+  #great-chart .known { flex-wrap:wrap; justify-content:center; } #great-chart .known span { flex:0 0 18.4%; font-size:.74em; } #great-chart .known .realm-mark { width:11vw; height:11vw; }
+  #great-chart .card { flex-direction:column; align-items:stretch; gap:.5em; min-height:7.4em; } #great-chart .card .ways button { flex:1 1 0; }
+}
+.big-words #great-chart { font-size:clamp(14px, min(1.25vw, 2.5dvh), 23px); }
+.less-motion #realm-banner, .less-motion #realm-banner.first, .less-motion #find-note, .less-motion #great-chart, .less-motion #great-chart .you::after { animation:none; }
+@media (prefers-reduced-motion: reduce) { #realm-banner, #realm-banner.first, #find-note, #great-chart, #great-chart .you::after { animation:none; } }

@@ -55,6 +55,7 @@
       ['#together-roster', 'Your company: who travels with you'],
       ['#visit', 'Your town: build here'], ['#pace', 'Speed'], ['#pause', wasPaused ? 'Go on' : 'Pause'],
       ['#compass', 'The whole land: ' + tap + ' to look', 'in'],
+      ['#unroll', 'The great chart: places you know'],
       ['#stop:not(.moving)', 'This place: what it gives, and when', 'in']
     ];
     if (stage.classList.contains('siege')) list.push(

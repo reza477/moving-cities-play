@@ -116,6 +116,7 @@
   window.valleyScreen = {
     // called by index.html when the game has started, with the pixels it draws to one of the page's
     ready: function (unity, ratio) { game = unity; pixels = ratio > 0 ? ratio : 1; tell(); },
+    sharp: function (ratio) { pixels = ratio > 0 ? ratio : 1; tell(); },     // frames.js has changed how sharply it is drawn
     fill: fill,
     get can() { return can(); },
     get on() { return on(); },

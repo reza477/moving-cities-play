@@ -38,8 +38,10 @@
    is chart.jpg; the marks are atlas.js's (chartMap, drawHerd), in the game's own pixels. */
 #atlas #chart {position:relative; width:100%; overflow:hidden; cursor:crosshair; touch-action:none;
   background:#b99a62; border:1px solid var(--brass); box-shadow:0 0 0 1px #2c1c12, inset 0 0 0 1px #2c1c12aa}
-#atlas #chart img {position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;
+#atlas #chart img {position:absolute; left:0; top:0; width:100%; height:100%; max-width:none; display:block; pointer-events:none;
   user-select:none; -webkit-user-select:none}
+/* an old map's edges, darkened, whichever part of the land the chart shows */
+#atlas #chart::after {content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 1.1em #3a2411b0}
 #atlas #chart svg {position:absolute; inset:0; width:100%; height:100%; overflow:hidden}
 #chart-shade {fill:#1c1008; fill-opacity:.24}
 #view-edge {fill:none; stroke:#2c1c12; stroke-opacity:.85; stroke-width:62}
@@ -50,6 +52,7 @@
 #chart-sites circle.bound {fill:#f0bb4c; stroke:#2c1c12; stroke-width:22}
 #here .pin {fill:#c8301b; stroke:#fff6ce; stroke-width:46}
 #here .pulse {fill:none; stroke:#fff6ce; stroke-width:30}
+#here.away .pin {fill:#c8301bb0; stroke-dasharray:90 60}
 #chart-herd .prey :is(rect,ellipse,path) {fill:#f3e2b4; stroke:#2c1c12; stroke-width:24; stroke-linejoin:round; stroke-linecap:round}
 #chart-herd .prey.wagon rect {fill:#c25a3f}
 #chart-herd .prey.calf path {fill:#a9b56f}

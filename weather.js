@@ -32,7 +32,24 @@
     storm: { name: 'Storm', line: 'The wind sends volleys wide; fires burn slower; lightning strikes the land.', next: [['rain', 7], ['cloud', 3]], last: [45, 95] },
     fog: { name: 'Mist', line: 'In the mist a rival city’s name and mark show only when it is near.', next: [['clear', 6], ['cloud', 4]], last: [60, 120] }
   };
+  // Over four of the great map's countries it does not rain: there the same weather comes as snow, sand or ash (27 December
+  // 2026; World/Weather.cs draws it so). The rules are the same, and so is how long it lasts.
+  var LANDS = {
+    snow: { rain: ['Snowfall', 'In the snow, fires burn slower and crews put them out faster.', 'The snow is coming down thicker.'],
+      storm: ['Blizzard', 'The wind sends volleys wide; fires burn slower.', 'A blizzard is breaking.'] },
+    sand: { rain: ['Blown sand', 'The sand smothers fires: they burn slower and crews put them out faster.', 'The wind is lifting the sand.'],
+      storm: ['Sandstorm', 'The wind sends volleys wide; the sand smothers fires.', 'A sandstorm is breaking.'] },
+    ash: { rain: ['Ashfall', 'The ash smothers fires: they burn slower and crews put them out faster.', 'Ash is coming down.'],
+      storm: ['Ash storm', 'The wind sends volleys wide; the ash smothers fires.', 'An ash storm is breaking.'] }
+  };
+  var land = '';                     // the air of the country in view (Stage.json: "air")
+  function words() {                 // its name, what it does, how it is announced, and its picture
+    var k = KINDS[now.kind], l = LANDS[land] && LANDS[land][now.kind];
+    return l ? { name: l[0], line: l[1], says: l[2], icon: land === 'sand' ? 'sand' : 'snow' } : { name: k.name, line: k.line, says: SAYS[now.kind], icon: now.kind };
+  }
   var ICONS = {
+    snow: '<path d="M7 14.5h10.5a3.6 3.6 0 0 0 .5-7.15A5.6 5.6 0 0 0 7.2 6.5 4 4 0 0 0 7 14.5z"/><path d="M8 18.2h.01M12 17.4h.01M16 18.2h.01M10 21h.01M14 21h.01" stroke-width="2.6"/>',
+    sand: '<path d="M3 8c3-2.4 5-2.4 8 0s5 2.4 10 0M3 13c3-2.4 5-2.4 8 0s5 2.4 10 0M3 18c3-2.4 5-2.4 8 0s5 2.4 10 0"/>',
     clear: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.8m0 13.4v2.8M2.5 12h2.8m13.4 0h2.8M5.3 5.3l2 2m9.4 9.4 2 2M5.3 18.7l2-2m9.4-9.4 2-2"/>',
     cloud: '<path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.4 4.4 0 0 0 7 18z"/>',
     rain: '<path d="M7 14.5h10.5a3.6 3.6 0 0 0 .5-7.15A5.6 5.6 0 0 0 7.2 6.5 4 4 0 0 0 7 14.5z"/><path d="m8.5 17-1 3m5-3-1 3m5-3-1 3"/>',
@@ -76,15 +93,28 @@
   stage.appendChild(note);
   function placeBadge() {
     var row = document.querySelector('#atlas .compass-row');
-    if (row && badge.parentNode !== row) row.appendChild(badge);
+    if (row && badge.parentNode !== row) {
+      row.appendChild(badge);
+      var name = document.getElementById('province');
+      if (name) new MutationObserver(fit).observe(name, { childList: true, characterData: true, subtree: true });
+    }
   }
   function showBadge() {
-    var k = KINDS[now.kind];
-    badge.innerHTML = svg(now.kind) + '<span>' + k.name + '</span>';
+    var k = words();
+    badge.innerHTML = svg(k.icon) + '<span>' + k.name + '</span>';
     badge.dataset.tip = k.name + '||' + k.line + (enabled ? '' : ' (Weather is off in the settings.)');
     badge.className = now.kind;
     badge.hidden = !enabled || !active;
+    fit();
   }
+  // The country's name comes first at the foot of the small chart: where both do not fit, the weather keeps only its picture.
+  function fit() {
+    var name = document.getElementById('province');
+    if (!name || badge.hidden) return;
+    badge.classList.remove('brief');
+    if (name.scrollWidth > name.clientWidth + 1) badge.classList.add('brief');
+  }
+  window.addEventListener('resize', fit);
   var noteTimer = 0;
   function announce(text) {
     note.textContent = text;
@@ -103,8 +133,8 @@
     order('set:' + kind + ':' + now.amount.toFixed(2));
     showBadge();
     if (!quiet && kind !== was && enabled && active) {
-      announce(SAYS[kind]);
-      try { if (window.valleyJournal) window.valleyJournal.add('weather', SAYS[kind]); } catch (e) { /* no journal */ }
+      announce(words().says);
+      try { if (window.valleyJournal) window.valleyJournal.add('weather', words().says); } catch (e) { /* no journal */ }
     }
   }
 
@@ -124,6 +154,8 @@
     };
     atlas.frame = function (x, y, w, h, tx, ty, site, moving, wet, cx, cy, scale) {
       view = { x: x, y: y, w: w, h: h };
+      var r = window.valleyRealms && window.valleyRealms.at(x, y), id = r ? r.air : '';
+      if (id !== land) { land = id; if (now.kind === 'rain' || now.kind === 'storm') showBadge(); }
       inTown = scale > 0.58;
       frame.apply(atlas, arguments);
     };
@@ -232,7 +264,7 @@
 
   // How loud each layer is for this weather (rain 0..1), and the drops.
   function rainOf(kind, amount) { return kind === 'storm' ? 1 : kind === 'rain' ? 0.45 + 0.4 * amount : 0; }
-  var rainNow = 0;
+  var rainNow = 0, drops = 1;        // drops: 0 where it comes as snow, sand or ash, which nobody hears
   function sound(real, on) {
     if (!audio || !bus) return;
     var want = allowed() && on ? volume() : 0;
@@ -240,7 +272,8 @@
     var t = audio.currentTime;
     bus.gain.setTargetAtTime(level * 0.9, t, 0.08);
     rainNow += (rainOf(now.kind, now.amount) - rainNow) * Math.min(1, real * 0.12);
-    var r = rainNow, roof = inTown ? 1 : 0;
+    drops += ((LANDS[land] ? 0 : 1) - drops) * Math.min(1, real * 0.9);
+    var r = rainNow * drops, roof = inTown ? 1 : 0;
     bed.hiss.gain.setTargetAtTime(r * (0.16 + 0.08 * roof), t, 0.3);
     bed.body.gain.setTargetAtTime(r * r * (0.22 + 0.1 * roof), t, 0.3);
     bed.top.frequency.setTargetAtTime(roof ? 2600 : 3300, t, 0.5);
@@ -295,7 +328,7 @@
 
   window.valleyWeather = {
     get kind() { return enabled ? now.kind : 'clear'; },
-    get name() { return KINDS[now.kind].name; },
+    get name() { return words().name; },
     get wet() { return !enabled ? 0 : now.kind === 'storm' ? 1 : now.kind === 'rain' ? 0.6 : 0; },
     get wind() { return !enabled ? 0 : now.kind === 'storm' ? 1 : now.kind === 'rain' ? 0.25 : 0; },
     get misty() { return enabled && now.kind === 'fog'; },

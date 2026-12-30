@@ -1,0 +1,56 @@
+/* The feel of it (feel.js, 27 December 2026): goods on the wing, a building's landing, a knock when something hits. */
+#feel-sky { position:absolute; inset:0; z-index:5; overflow:hidden; pointer-events:none }
+#feel-sky .fly { position:absolute; left:0; top:0; will-change:transform }
+/* each on a small token of the purse's own green and gold: bare, the pale icons were lost on the grass */
+#feel-sky .fly { box-sizing:border-box; width:clamp(26px, 2.3vw, 36px); height:clamp(26px, 2.3vw, 36px); display:grid; place-items:center; border-radius:50%;
+  background:radial-gradient(circle at 38% 30%, #2c5f60, #12302f 72%); border:1.5px solid #e6c57d; box-shadow:0 2px 5px #1a100899 }
+#feel-sky .fly svg { display:block; width:62%; height:62%; color:#ffe9b8; stroke-width:2.1 }
+#feel-sky .pail { border-color:#8fd6ea; background:radial-gradient(circle at 38% 30%, #2f6f86, #10313f 72%) }
+#feel-sky .pail svg { color:#c9f0fb }
+#feel-sky .puff, #feel-sky .spark { position:absolute; border-radius:50% }
+#feel-sky .puff { width:34px; height:26px; background:radial-gradient(closest-side, #f6ead0f2, #e9d8b4a8 55%, #e9d8b400) }
+#feel-sky .spark { width:6px; height:6px; background:#ffe9a8; box-shadow:0 0 6px 1px #ffc14d }
+/* the purse takes a thing in */
+#purse .good.feel-in > svg { animation:feel-in .26s ease-out }
+@keyframes feel-in { 35% { transform:scale(1.5); color:#fff3c4 } }
+
+/* a building comes down on its ground */
+#square .lot.feel-wait canvas, #square .lot.feel-wait b { opacity:0 }
+#square .lot.feel-raised canvas { animation:feel-raised .62s cubic-bezier(.3,.7,.3,1) both; transform-origin:50% 100% }
+@keyframes feel-raised { 0% { transform:translateY(-46%) scale(1.06,1.1); opacity:0 } 30% { transform:translateY(0) scale(1,1.02); opacity:1 } 40% { transform:scale(1.13,.84) } 60% { transform:scale(.95,1.08) } 78% { transform:scale(1.03,.98) } 100% { transform:none } }
+#square .lot.feel-raised b { animation:feel-badge .62s ease-out both }
+@keyframes feel-badge { 0%, 45% { scale:.2; opacity:0 } 70% { scale:1.4; opacity:1 } 100% { scale:1 } }      /* (scale, not transform: a badge is set in its place by one) */
+#square .lot.feel-nod canvas, #square .lot.feel-nod b { animation:feel-nod .38s ease-out; transform-origin:50% 100% }
+@keyframes feel-nod { 30% { scale:1.05 .94 } 65% { scale:.98 1.04 } }
+#square.feel-thump { animation:feel-thump .46s .19s ease-out }
+@keyframes feel-thump { 0% { translate:0 0 } 18% { translate:0 5px } 42% { translate:0 -3px } 70% { translate:0 1px } 100% { translate:0 0 } }
+
+/* a blow, felt in the page's own frame: what lies over the land is knocked, the land itself is the game's to throw */
+#stage.feel-knock :is(#atlas, #hunt, #siege) { animation:feel-knock .24s ease-out }
+#stage.feel-hard :is(#atlas, #hunt, #siege) { animation:feel-hard .42s ease-out }
+@keyframes feel-knock { 20% { translate:3px 2px } 50% { translate:-2px -1px } 75% { translate:1px 0 } }
+@keyframes feel-hard { 10% { translate:7px 5px } 28% { translate:-6px -4px } 46% { translate:4px 3px } 66% { translate:-2px -1px } 84% { translate:1px 0 } }
+
+/* the strength bars: a pale piece shows what the last hit took, and then goes */
+#siege-bar .hull u { position:absolute; top:0; bottom:0; left:0; width:0; background:#fff1c9 }
+#siege-bar .theirs .hull u { left:auto; right:0 }
+#siege-bar .party.feel-struck .hull { animation:feel-struck .38s ease-out }
+@keyframes feel-struck { 0% { translate:0 0; box-shadow:0 0 0 2px #fff6d8, 0 0 14px #ff6a3d } 20% { translate:-5px 1px } 45% { translate:4px 0 } 70% { translate:-2px 0 } 100% { translate:0 0 } }
+#siege-bar .clock.feel-fired { animation:feel-fired .52s ease-out }
+@keyframes feel-fired { 0% { scale:1; filter:none } 18% { scale:1.32; filter:brightness(1.9) } 100% { scale:1; filter:none } }
+/* the aim snaps on to what is aimed at */
+#siege-foe .spot.feel-lock::after { content:""; position:absolute; inset:-.6em; border-radius:50%; border:3px solid #ffdf9c; pointer-events:none; animation:feel-lock .42s cubic-bezier(.2,.9,.3,1) both }
+@keyframes feel-lock { 0% { transform:scale(2.6) rotate(50deg); opacity:0 } 45% { transform:scale(.92) rotate(0); opacity:1 } 60% { transform:scale(1.06) } 100% { transform:scale(1); opacity:0 } }
+#siege-ward .badge.feel-splash, #siege-town .badge.feel-splash { animation:feel-splash .36s ease-out }
+@keyframes feel-splash { 30% { scale:1.4; box-shadow:0 0 14px 3px #7fd4ee } }
+#siege-ward .row.feel-no, #siege-town .spot.feel-no { animation:feel-no .32s ease-out }
+@keyframes feel-no { 20% { translate:-4px 0 } 50% { translate:4px 0 } 80% { translate:-2px 0 } }
+
+/* a deed done: gold leaf falls from the ribbon */
+#deed-note:not([hidden])::before, #deed-note:not([hidden])::after { content:""; position:absolute; top:-6px; width:6px; height:6px; border-radius:1px; background:#ffd98a; opacity:0; pointer-events:none;
+  box-shadow:14px -10px #fff0bd, 30px 2px #f1b04c, 48px -14px #ffe9a8, -12px 4px #f1b04c, 64px -4px #ffd98a; animation:deed-leaf 1.5s .25s ease-out }
+#deed-note::before { left:12% } #deed-note::after { right:34%; animation-delay:.4s }
+@keyframes deed-leaf { 0% { opacity:0; transform:translateY(8px) rotate(0) } 18% { opacity:1; transform:translateY(-16px) rotate(40deg) } 100% { opacity:0; transform:translateY(46px) rotate(210deg) } }
+
+@media (prefers-reduced-motion: reduce) { #deed-note::before, #deed-note::after { animation:none !important } }
+.less-motion #deed-note::before, .less-motion #deed-note::after { animation:none !important }

@@ -20,7 +20,22 @@
     cut:[0,10,0], wire:[6,3,0], wheel:[1,11,0], platform:[5,7,0], down:[1,0,9],
     salt:[9,4,0], sail:[2,0,9], pole:[0,0,5], bells:[0,8,1], bog:[1,9,0],
     glass:[4,0,10], crash:[6,9,0], coal:[8,3,0], last:[2,1,8],
-    hearth:[3,4,0], blackrail:[2,12,0], mill:[2,5,4], belfry:[0,9,2], moor:[4,8,0]
+    hearth:[3,4,0], blackrail:[2,12,0], mill:[2,5,4], belfry:[0,9,2], moor:[4,8,0],
+    // the great map (27 December 2026): the White Teeth
+    icewheel:[2,10,0], mirror:[0,0,7], stars:[1,7,2], springs:[0,2,8], mammoth:[0,6,3], icetower:[4,4,0], wagons:[5,2,5],
+    // Elderwood, and the Lantern Fen
+    greatoak:[9,0,4], giant:[0,8,1], ninecol:[0,6,2], doortree:[7,0,3], ringstones:[0,2,6], cutter:[10,1,0],
+    lantern:[2,2,8], drowned:[2,10,0], church:[1,7,1], paddle:[6,6,0], stilt:[2,0,9],
+    // the Painted Meadows
+    mills:[3,1,8], orchard:[2,0,9], barnround:[6,1,5], boats:[6,0,6], keep:[1,8,3], ribbon:[0,1,8], honey:[1,0,10], rose:[0,5,4],
+    // the Bone Sands, and the Scarlet Cut
+    bones:[0,9,2], sunwell:[1,0,10], caravan:[3,3,7], arches:[0,8,0], head:[0,9,1], sails:[8,3,1], archrock:[1,3,3],
+    cliff:[2,4,6], chimneys:[0,9,0], redmine:[2,11,0], watertower:[6,4,1], petrified:[0,10,0],
+    // Old Meridian, and Mount Cinder
+    tower:[1,9,2], station:[4,8,1], halfhouse:[5,5,1], tram:[3,9,0], horseman:[0,7,2],
+    crater:[0,8,0], forge:[1,12,0], brokenwheel:[0,11,0], walker:[1,12,0], kilns:[3,7,2], basalt:[0,3,7],
+    // the shore of the Teal Sea
+    light:[2,3,5], wharf:[7,2,5], sunkcity:[1,9,2], shipwreck:[8,7,0], belltop:[0,8,3]
   };
   // What the crew can see from the landing and from the door of each shop.
   const fieldNotes = {
@@ -61,7 +76,62 @@
     blackrail:'A collapsed boiler blocks the track. The yard is full of iron.',
     mill:'The wind still turns one sail. Flour tins survived the collapse.',
     belfry:'The bell broke the paving stones when it fell.',
-    moor:'The last ship tore free, leaving its propeller behind.'
+    moor:'The last ship tore free, leaving its propeller behind.',
+    // the great map
+    icewheel:'A whole ship hangs in the glacier. In the thaw its wheel turns a little.',
+    mirror:'Someone keeps a ring of fishing holes open and sweeps the ice for skating.',
+    stars:'The dome stands open to the sky. The great lens has frozen to its mount.',
+    springs:'Warm water runs down the steps. Snow never settles here.',
+    mammoth:'Two tusks curve out of the drift, each longer than a bridge.',
+    icetower:'Icicles bar the door. The watch left their lanterns on the hooks.',
+    wagons:'Three wagons froze where they stopped. The kettle is still on its hook.',
+    greatoak:'Rope bridges run from bough to bough. Children wave from the highest one.',
+    giant:'It lies on its back in the moss. Birds nest in its open hand.',
+    ninecol:'Eight columns stand. The ninth became a bench.',
+    doortree:'There is a door in the fallen trunk, and a light behind it.',
+    ringstones:'Mushrooms mark the gaps. No two counts of the stones agree.',
+    cutter:'Seasoned planks lean by a broken mill wheel. The stream has the rest of it.',
+    lantern:'Forty lanterns and not a road in sight. Everyone here came by boat.',
+    drowned:'A walking city went down here. Its chimneys make good moorings.',
+    church:'Only the roof shows. The bell hangs a yard above the water.',
+    paddle:'The Paddle Queen ran aground at full steam. Reeds grow in the saloon.',
+    stilt:'Eels smoke over a slow fire. The ladder is pulled up after dark.',
+    mills:'Four mills and one miller, who runs between them.',
+    orchard:'The trees were planted in straight rows. The bees never noticed.',
+    barnround:'They built it round, so that bad luck finds no corner to hide in.',
+    boats:'Upturned hulls dry on the slips. The pike here are as long as oars.',
+    keep:'The castle has no bridge. A ferryman rows out with what he can find.',
+    ribbon:'Every summer each village ties on a new ribbon. Some knots are very old.',
+    honey:'Three hives, one roof and a cat. The honey tastes of lavender.',
+    rose:'She lay down before the roses came. Nobody has had the heart to move her.',
+    bones:'Caravans shelter between the ribs. The skull still faces the sea.',
+    sunwell:'The water is cold even at noon. Every traveller leaves a stone.',
+    caravan:'Forty empty stables round one courtyard, and a very good cook.',
+    arches:'The gate still stands. The city it belonged to has blown away.',
+    head:'The rest of the king is somewhere below you.',
+    sails:'They crossed the sand under sail until the wind dropped for good.',
+    archrock:'A rope ladder hangs from the arch. Someone has cut it short.',
+    cliff:'Whole streets are carved into the wall. Washing hangs over the drop.',
+    chimneys:'Red stacks stand in a row, like a foundry nobody built.',
+    redmine:'The rails run into the dark. A loaded cart waits at the mouth.',
+    watertower:'The tank holds an inch of rust and one surprised frog.',
+    petrified:'The trees turned to stone standing up. You can still count their summers.',
+    tower:'It has leaned for two hundred years. The birches may be holding it up.',
+    station:'Trams once left here every minute. Ivy has taken the tracks.',
+    halfhouse:'Half of every room is still furnished. A table is laid on the third floor.',
+    tram:'Line nine was under the bridge on the day the bridge came down.',
+    horseman:'The fountain is dry. Swallows nest under the stone horse.',
+    crater:'The ground is warm here. Keep one eye on the rim.',
+    forge:'The anvil is as large as a house. Whoever swung the hammer is gone.',
+    brokenwheel:'It rolled out of the forge one night and stopped here.',
+    walker:'A city that came too close. Lava still runs between its legs.',
+    kilns:'Two kilns are cold. Someone feeds the third, and hides when you come.',
+    basalt:'A warm pool in a ring of black columns. The crew ask to stay the night.',
+    light:'The keeper waves. The lamp has not gone out in ninety years.',
+    wharf:'Three boats, one of them dry. The gulls run the harbour now.',
+    sunkcity:'The causeway runs down into clear water. The bells move with the swell.',
+    shipwreck:'Her cargo comes ashore a crate at a time.',
+    belltop:'Only the top of the belfry is dry. The gulls have moved in upstairs.'
   };
   const workshopNotes = {
     round:['Lookouts count the turns of the rim.', 'A cracked cog hangs over the forge.', 'The loaves come out in rings.', 'Old springs will fit the new clocks.', 'The glass roof catches the morning sun.'],

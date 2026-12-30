@@ -5,6 +5,7 @@
   font-variant:normal; font-weight:normal; font-style:italic; letter-spacing:0; font-size:.86em; color:#e7cf9c; white-space:nowrap;
 }
 #atlas #weather[hidden] {display:none}                       /* (the rule above would otherwise outweigh [hidden]) */
+#atlas #weather.brief > span {display:none}
 #atlas #weather svg {width:1.2em; height:1.2em; color:#eec682}
 #atlas #weather.rain svg, #atlas #weather.storm svg {color:#a9d3f2}
 #atlas #weather.fog svg {color:#dfe6e4}

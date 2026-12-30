@@ -29,6 +29,7 @@
     build: '<path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M10 20v-5h4v5"/>',
     hunt: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>',
     battle: '<path d="M5 19 19 5M14 5h5v5M9.5 14.5 6 18m2.5-5.5L4.5 16.5"/>',
+    find: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
     weather: '<path d="M7 15h10.5a3.6 3.6 0 0 0 .5-7.15A5.6 5.6 0 0 0 7.2 7 4 4 0 0 0 7 15z"/>'
   };
   function svg(name) {
@@ -71,7 +72,7 @@
   function pauseLine() {
     veil.querySelector('span').textContent =
       heldBy === 'settings' ? 'The game waits while the settings are open.' :
-      heldBy === 'guide' ? 'The game waits while you read.' :
+      heldBy === 'guide' || heldBy === 'chart' ? 'The game waits while you read.' :
       say('Space to go on. You can still look around and give orders.', 'Tap \u25B6 to go on. You can still look around and give orders.');
   }
   pauseLine();
@@ -122,7 +123,7 @@
   // lines of keys it has not got)
   var TOUCH = [
     ['Tap the land or a gold dot', 'send your city there'], ['Tap a small city', 'give chase'],
-    ['Drag', 'look around'], ['Tap the chart', 'look anywhere on it'],
+    ['Drag', 'look around'], ['Tap the chart', 'look anywhere on it'], ['The arrows under the chart', 'the great chart: every place you know, and how to go there'],
     ['Tap Town, or the lens by your city', 'your town; the \u00D7 brings you back'],
     ['Spread two fingers on a city', 'look inside it; pinch to come out'],
     ['In a battle', 'tap their buildings to aim; tap your fires to send crews; hold a finger on one to call a crew back']
@@ -131,7 +132,7 @@
     ['Click the land or a gold dot', 'send your city there'], ['Click a small city', 'give chase'],
     ['Drag, wheel, arrows or W A S D', 'look around'], ['T', 'your town, and back'], ['H', 'find your city'],
     ['C', 'collect supplies at a stop'], ['Space or P', 'pause, and go on'], ['F', 'four times as fast, and back'],
-    ['J', 'the journal'], ['M', 'sound on or off'], ['?', 'what everything is'], ['Esc', 'close a window, or let go of the city'],
+    ['J', 'the journal'], ['N', 'the great chart'], ['M', 'sound on or off'], ['?', 'what everything is'], ['Esc', 'close a window, or let go of the city'],
     ['In a battle', 'click their buildings to aim; click your fires to send crews']
   ];
   // (the switches stand in one block, "switches", which a wide and low screen lays out in two columns: helm.css)
@@ -266,6 +267,9 @@
   var tipTimer = 0;
   function hint(id, text, seconds) {
     if (told[id] || (window.lesson && window.lesson.on)) return;
+    // (a deed's plate stands where this line does: after it)
+    var deed = document.getElementById('deed-note');
+    if (deed && !deed.hidden) { setTimeout(function () { hint(id, text, seconds); }, 900); return; }
     taught(id);
     tipBox.textContent = text;
     tipBox.hidden = false;
